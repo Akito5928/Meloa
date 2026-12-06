@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.meloa.player.core.model.DetailKind
@@ -156,7 +157,7 @@ private fun PlaylistList(playlists: List<PlaylistSummary>, vm: LibraryViewModel,
     }
     renaming?.let { p -> SimpleTextDialog("Rename playlist", initial = p.name, onDismiss = { renaming = null }) { vm.renamePlaylist(p.id, it); renaming = null } }
     deleting?.let { p ->
-        ConfirmDialog("Delete playlist?", "\"${p.name}\" will be deleted. Your music files are not affected.", "Delete",
+        ConfirmDialog("Delete playlist?", "\"\${p.name}\" will be deleted. Your music files are not affected.", "Delete",
             onDismiss = { deleting = null }) { vm.deletePlaylist(p.id); deleting = null }
     }
 }
