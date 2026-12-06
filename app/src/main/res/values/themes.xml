@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark only. Compose handles the real theming; this covers the window before first frame. -->
+    <style name="Theme.Meloa" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/meloa_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,23 @@
+# Meloa
+
+**YOUR MUSIC. YOUR WAY.** — Android向け完全オフライン・ローカル音楽プレイヤー(v1.0.0)。
+
+- 仕様・設計: [`docs/`](docs/README.md)
+- ブランド素材: `docs/branding/`
+- ビルド: GitHub Actions(`Android CI`)。成功したRunのArtifactsから `meloa-debug-apk` を取得
+- 方針: `INTERNET`権限なし / 音楽ファイルは読み取り専用(編集・移動・削除しない)
+
+## 実装済み(ROADMAP Phase 0〜7)
+- ライブラリ: MediaStoreスキャン(差分同期・世代チェック)、Room、曲/アルバム/アーティスト/フォルダ/ジャンル、並び替え(日本語Collator)、ひらがな⇔カタカナ・全半角対応の検索
+- 再生: Media3 ExoPlayer + MediaSessionService、通知/ロック画面/Bluetooth操作、ミニ/フルプレイヤー、キュー(次に再生/末尾追加/並べ替え/削除)、シャッフル/リピート、再生位置・キューの復元、壊れたファイルのスキップ
+- プレイリスト(通常/スマート)、お気に入り、再生回数・履歴、ホームのカスタマイズ
+- 歌詞: .lrc(MediaStore経由/ユーザー指定フォルダ)と埋め込み歌詞(MP3/FLAC/M4A)、同期表示
+- スリープタイマー、イコライザー(システムEqualizer)
+- バックアップ/リストア(ZIP: プレイリスト・お気に入り・再生回数・設定のみ)
+
+## 既知の制限
+- キュー/プレイリストの並べ替えはドラッグではなく上下ボタン
+- フォルダ内のcover.jpg等はOSのサムネイル機構に依存(追加権限なし)
+- Android 13+では、ユーザーが選んだ歌詞フォルダ以外の.lrcはMediaStoreから見えない場合がある
+- Ogg/Opusの埋め込み歌詞は未対応(.lrcは利用可)
+- 実機確認(Galaxy A25 5G / Android 16)は未実施

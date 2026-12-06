@@ -1,0 +1,47 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Gradle is provisioned by the action, so no wrapper jar needs to be committed.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Unit tests and debug APK
+        run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug
+
+      - name: Verify no INTERNET permission in merged manifest
+        run: |
+          MANIFEST=$(find app/build -path "*merged_manifest*" -name AndroidManifest.xml | head -n 1)
+          echo "Checking $MANIFEST"
+          if grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            echo "::error::INTERNET permission found. Meloa must stay fully offline."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meloa-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
