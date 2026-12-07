@@ -1,11 +1,9 @@
 package app.meloa.player.core.model
 
+import androidx.annotation.StringRes
+import app.meloa.player.R
 import kotlinx.serialization.Serializable
 
-const val UNKNOWN_ARTIST = "不明なアーティスト"
-const val UNKNOWN_ALBUM = "不明なアルバム"
-const val UNKNOWN_GENRE = "不明なジャンル"
-const val UNKNOWN_FOLDER = "不明なフォルダ"
 
 data class Track(
     val id: Long,
@@ -32,54 +30,54 @@ data class Track(
     val displayTitle: String
         get() = title?.takeIf { it.isNotBlank() } ?: displayName.substringBeforeLast('.', displayName)
     val displayArtist: String
-        get() = artist?.takeIf { it.isNotBlank() } ?: UNKNOWN_ARTIST
+        get() = artist?.takeIf { it.isNotBlank() } ?: UnknownLabels.artist
     val displayAlbum: String
-        get() = album?.takeIf { it.isNotBlank() } ?: UNKNOWN_ALBUM
+        get() = album?.takeIf { it.isNotBlank() } ?: UnknownLabels.album
     val displayGenre: String
-        get() = genre?.takeIf { it.isNotBlank() } ?: UNKNOWN_GENRE
+        get() = genre?.takeIf { it.isNotBlank() } ?: UnknownLabels.genre
 }
 
-enum class SortField(val label: String) {
-    TITLE("Title"),
-    ARTIST("Artist"),
-    ALBUM("Album"),
-    DATE_ADDED("Date added"),
-    LAST_PLAYED("Last played"),
-    PLAY_COUNT("Play count"),
-    DURATION("Duration"),
-    FILE_NAME("File name"),
+enum class SortField(@StringRes val labelRes: Int) {
+    TITLE(R.string.sort_title),
+    ARTIST(R.string.sort_artist),
+    ALBUM(R.string.sort_album),
+    DATE_ADDED(R.string.sort_date_added),
+    LAST_PLAYED(R.string.sort_last_played),
+    PLAY_COUNT(R.string.sort_play_count),
+    DURATION(R.string.sort_duration),
+    FILE_NAME(R.string.sort_file_name),
 }
 
 enum class SortDirection { ASC, DESC }
 
-enum class LibraryTab(val label: String) {
-    SONGS("Songs"),
-    ALBUMS("Albums"),
-    ARTISTS("Artists"),
-    FOLDERS("Folders"),
-    GENRES("Genres"),
-    PLAYLISTS("Playlists"),
+enum class LibraryTab(@StringRes val labelRes: Int) {
+    SONGS(R.string.tab_songs),
+    ALBUMS(R.string.tab_albums),
+    ARTISTS(R.string.tab_artists),
+    FOLDERS(R.string.tab_folders),
+    GENRES(R.string.tab_genres),
+    PLAYLISTS(R.string.tab_playlists),
 }
 
-enum class HomeSection(val label: String) {
-    RECENTLY_PLAYED("Recently Played"),
-    FAVORITES("Favorites"),
-    RECENTLY_ADDED("Recently Added"),
-    PLAYLISTS("Playlists"),
-    FREQUENTLY_PLAYED("Frequently Played"),
+enum class HomeSection(@StringRes val labelRes: Int) {
+    RECENTLY_PLAYED(R.string.home_section_recently_played),
+    FAVORITES(R.string.home_section_favorites),
+    RECENTLY_ADDED(R.string.home_section_recently_added),
+    PLAYLISTS(R.string.home_section_playlists),
+    FREQUENTLY_PLAYED(R.string.home_section_frequently_played),
 }
 
 data class HomeSectionConfig(val section: HomeSection, val visible: Boolean)
 
 enum class PlaylistType { NORMAL, SMART }
 
-enum class SmartKind(val label: String, val needsValue: Boolean) {
-    FAVORITES("Favorites", false),
-    RECENTLY_ADDED("Recently added", false),
-    MOST_PLAYED("Most played", false),
-    RECENTLY_PLAYED("Recently played", false),
-    ARTIST("By artist", true),
-    GENRE("By genre", true),
+enum class SmartKind(@StringRes val labelRes: Int, val needsValue: Boolean) {
+    FAVORITES(R.string.smart_kind_favorites, false),
+    RECENTLY_ADDED(R.string.smart_kind_recently_added, false),
+    MOST_PLAYED(R.string.smart_kind_most_played, false),
+    RECENTLY_PLAYED(R.string.smart_kind_recently_played, false),
+    ARTIST(R.string.smart_kind_artist, true),
+    GENRE(R.string.smart_kind_genre, true),
 }
 
 @Serializable
@@ -110,15 +108,15 @@ data class NamedGroup(
 
 enum class DetailKind { ALBUM, ARTIST, FOLDER, GENRE, PLAYLIST, FAVORITES, RECENT_ADDED, RECENT_PLAYED, FREQUENT, HISTORY }
 
-enum class EqPreset(val label: String, val gainsDb: List<Float>) {
-    FLAT("Flat", listOf(0f, 0f, 0f, 0f, 0f)),
-    ROCK("Rock", listOf(5f, 3f, -1f, 3f, 5f)),
-    POP("Pop", listOf(-1f, 2f, 4f, 2f, -1f)),
-    CLASSICAL("Classical", listOf(4f, 3f, -2f, 3f, 4f)),
-    JAZZ("Jazz", listOf(4f, 2f, -2f, 2f, 4f)),
-    BASS_BOOST("Bass Boost", listOf(6f, 4f, 0f, 0f, 0f)),
-    VOCAL("Vocal", listOf(-2f, 0f, 4f, 3f, 0f)),
-    CUSTOM("Custom", listOf(0f, 0f, 0f, 0f, 0f)),
+enum class EqPreset(@StringRes val labelRes: Int, val gainsDb: List<Float>) {
+    FLAT(R.string.eq_preset_flat, listOf(0f, 0f, 0f, 0f, 0f)),
+    ROCK(R.string.eq_preset_rock, listOf(5f, 3f, -1f, 3f, 5f)),
+    POP(R.string.eq_preset_pop, listOf(-1f, 2f, 4f, 2f, -1f)),
+    CLASSICAL(R.string.eq_preset_classical, listOf(4f, 3f, -2f, 3f, 4f)),
+    JAZZ(R.string.eq_preset_jazz, listOf(4f, 2f, -2f, 2f, 4f)),
+    BASS_BOOST(R.string.eq_preset_bass_boost, listOf(6f, 4f, 0f, 0f, 0f)),
+    VOCAL(R.string.eq_preset_vocal, listOf(-2f, 0f, 4f, 3f, 0f)),
+    CUSTOM(R.string.eq_preset_custom, listOf(0f, 0f, 0f, 0f, 0f)),
 }
 
 data class AppSettings(
@@ -152,5 +150,29 @@ object HomeSectionCodec {
         val missing = HomeSection.entries.filter { s -> parsed.none { it.section == s } }
             .map { HomeSectionConfig(it, true) }
         return parsed + missing
+    }
+}
+
+/**
+ * Localized fallbacks for missing metadata and default names. Updated whenever a localized context is
+ * available (Application / Activity / Service). Kept as plain strings so the model stays UI-free and testable.
+ */
+object UnknownLabels {
+    @Volatile var artist: String = "Unknown artist"
+    @Volatile var album: String = "Unknown album"
+    @Volatile var genre: String = "Unknown genre"
+    @Volatile var folder: String = "Unknown folder"
+    @Volatile var playlist: String = "Playlist"
+    @Volatile var smartPlaylist: String = "Smart playlist"
+    @Volatile var importedSuffix: String = "imported"
+
+    fun update(context: android.content.Context) {
+        artist = context.getString(R.string.unknown_artist)
+        album = context.getString(R.string.unknown_album)
+        genre = context.getString(R.string.unknown_genre)
+        folder = context.getString(R.string.unknown_folder)
+        playlist = context.getString(R.string.playlist_default_name)
+        smartPlaylist = context.getString(R.string.smart_default_name)
+        importedSuffix = context.getString(R.string.playlist_imported_suffix)
     }
 }

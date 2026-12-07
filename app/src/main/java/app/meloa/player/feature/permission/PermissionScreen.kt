@@ -26,18 +26,18 @@ fun PermissionScreen(denied: Boolean, onRequest: () -> Unit, modifier: Modifier 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(painterResource(R.drawable.meloa_logo), contentDescription = stringResource(R.string.logo_description), modifier = Modifier.width(200.dp))
-        Text("Meloa needs access to your music", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.perm_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            "Meloa plays the audio files already on your device. It only reads them, never changes or deletes anything, and never connects to the internet.",
+            stringResource(R.string.perm_body),
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
-        Button(onClick = onRequest) { Text("Allow access to music") }
+        Button(onClick = onRequest) { Text(stringResource(R.string.perm_allow)) }
         if (denied) {
-            Text("Permission is turned off. You can enable it in the app's system settings.",
+            Text(stringResource(R.string.perm_denied_note),
                 style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             OutlinedButton(onClick = {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-            }) { Text("Open app settings") }
+            }) { Text(stringResource(R.string.perm_open_settings)) }
         }
     }
 }

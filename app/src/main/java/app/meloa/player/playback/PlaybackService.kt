@@ -1,5 +1,6 @@
 package app.meloa.player.playback
 
+import android.content.Context
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -11,6 +12,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import app.meloa.player.AppContainer
 import app.meloa.player.MeloaApplication
+import app.meloa.player.core.locale.AppLanguage
+import app.meloa.player.core.model.UnknownLabels
 import app.meloa.player.data.repository.PlaybackSnapshot
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -42,8 +45,13 @@ class PlaybackService : MediaSessionService() {
     private var maxPositionMs = 0L
     private var trackedDurationMs = 0L
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
+        UnknownLabels.update(this)
         container = (application as MeloaApplication).container
 
         val player = ExoPlayer.Builder(this)
@@ -184,8 +192,7 @@ class PlaybackService : MediaSessionService() {
     private fun finalizeTracking(completed: Boolean) {
         val id = trackedId ?: return
         trackedId = null
-        val threshold = if (trackedDurationMs > 0) minOf(30_000L, trackedDurationMs / 2) else 30_000L
-        if (completed || maxPositionMs >= threshold) {
+        if (PlayCountRule.shouldCount(completed, maxPositionMs, trackedDurationMs)) {
             scope.launch { runCatching { container.trackRepository.recordPlay(id, completed) } }
         }
     }

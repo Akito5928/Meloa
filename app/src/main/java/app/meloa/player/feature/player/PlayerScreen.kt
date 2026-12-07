@@ -1,5 +1,7 @@
 package app.meloa.player.feature.player
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
@@ -65,15 +67,15 @@ fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit, onOpenEqualizer: (
 
     Column(modifier.fillMaxSize()) {
         ScreenHeader(
-            title = "Now Playing",
+            title = stringResource(R.string.player_title),
             onBack = onBack,
             actions = {
-                IconButton(onClick = onOpenQueue) { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = "Open queue") }
+                IconButton(onClick = onOpenQueue) { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(R.string.player_open_queue)) }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.common_more)) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Sleep timer") }, onClick = { menu = false; showSleep = true })
-                        DropdownMenuItem(text = { Text("Equalizer") }, onClick = { menu = false; onOpenEqualizer() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.sleep_timer)) }, onClick = { menu = false; showSleep = true })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.eq_title)) }, onClick = { menu = false; onOpenEqualizer() })
                     }
                 }
             },
@@ -81,7 +83,7 @@ fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit, onOpenEqualizer: (
 
         if (ui.currentId == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("Nothing is playing", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.player_nothing), style = MaterialTheme.typography.titleMedium)
             }
         } else {
             Box(
@@ -121,24 +123,24 @@ fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit, onOpenEqualizer: (
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = playback::toggleShuffle) {
-                        Icon(Icons.Filled.Shuffle, contentDescription = if (ui.shuffle) "Shuffle on" else "Shuffle off",
+                        Icon(Icons.Filled.Shuffle, contentDescription = stringResource(if (ui.shuffle) R.string.shuffle_on else R.string.shuffle_off),
                             tint = if (ui.shuffle) MeloaColors.Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = playback::previous, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(36.dp))
+                        Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.common_previous), modifier = Modifier.size(36.dp))
                     }
                     FilledIconButton(onClick = playback::togglePlay, modifier = Modifier.size(72.dp)) {
                         Icon(if (ui.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (ui.isPlaying) "Pause" else "Play", modifier = Modifier.size(40.dp))
+                            contentDescription = stringResource(if (ui.isPlaying) R.string.common_pause else R.string.common_play), modifier = Modifier.size(40.dp))
                     }
                     IconButton(onClick = playback::next, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.SkipNext, contentDescription = "Next", modifier = Modifier.size(36.dp))
+                        Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.common_next), modifier = Modifier.size(36.dp))
                     }
                     IconButton(onClick = playback::cycleRepeat) {
                         val (icon, desc, active) = when (ui.repeatMode) {
-                            Player.REPEAT_MODE_ONE -> Triple(Icons.Filled.RepeatOne, "Repeat one", true)
-                            Player.REPEAT_MODE_ALL -> Triple(Icons.Filled.Repeat, "Repeat all", true)
-                            else -> Triple(Icons.Filled.Repeat, "Repeat off", false)
+                            Player.REPEAT_MODE_ONE -> Triple(Icons.Filled.RepeatOne, stringResource(R.string.repeat_one), true)
+                            Player.REPEAT_MODE_ALL -> Triple(Icons.Filled.Repeat, stringResource(R.string.repeat_all), true)
+                            else -> Triple(Icons.Filled.Repeat, stringResource(R.string.repeat_off), false)
                         }
                         Icon(icon, contentDescription = desc, tint = if (active) MeloaColors.Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -147,15 +149,15 @@ fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit, onOpenEqualizer: (
                     IconButton(onClick = vm::toggleFavorite) {
                         val fav = track?.isFavorite == true
                         Icon(if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = if (fav) "Remove from favorites" else "Add to favorites",
+                            contentDescription = stringResource(if (fav) R.string.menu_remove_favorite else R.string.menu_add_favorite),
                             tint = if (fav) MeloaColors.Purple else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { showLyrics = !showLyrics }) {
-                        Icon(Icons.Filled.Lyrics, contentDescription = if (showLyrics) "Show artwork" else "Show lyrics",
+                        Icon(Icons.Filled.Lyrics, contentDescription = stringResource(if (showLyrics) R.string.player_show_artwork else R.string.player_show_lyrics),
                             tint = if (showLyrics) MeloaColors.Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { showSleep = true }) {
-                        Icon(Icons.Filled.Bedtime, contentDescription = "Sleep timer",
+                        Icon(Icons.Filled.Bedtime, contentDescription = stringResource(R.string.sleep_timer),
                             tint = if (endsAt != null) MeloaColors.Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -169,7 +171,7 @@ fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit, onOpenEqualizer: (
 private fun LyricsView(lyrics: Lyrics?, positionMs: Long) {
     when (lyrics) {
         null -> CircularProgressIndicator()
-        Lyrics.None -> Text("No lyrics found", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Lyrics.None -> Text(stringResource(R.string.lyrics_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
         is Lyrics.Plain -> LazyColumn(Modifier.fillMaxSize()) {
             item { Text(lyrics.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = MeloaSpacing.M)) }
         }
@@ -201,16 +203,16 @@ fun SleepTimerDialog(onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sleep timer") },
+        title = { Text(stringResource(R.string.sleep_timer)) },
         text = {
             Column {
-                endsAt?.let { Text("Pausing in ${formatDuration((it - now).coerceAtLeast(0))}", color = MeloaColors.Cyan) }
+                endsAt?.let { Text(stringResource(R.string.sleep_pausing_in, formatDuration((it - now).coerceAtLeast(0))), color = MeloaColors.Cyan) }
                 listOf(15, 30, 45, 60, 90).forEach { m ->
-                    TextButton(onClick = { timer.start(m); onDismiss() }, modifier = Modifier.fillMaxWidth()) { Text("$m minutes") }
+                    TextButton(onClick = { timer.start(m); onDismiss() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sleep_minutes, m)) }
                 }
             }
         },
-        confirmButton = { if (endsAt != null) TextButton(onClick = { timer.cancel(); onDismiss() }) { Text("Turn off timer") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { if (endsAt != null) TextButton(onClick = { timer.cancel(); onDismiss() }) { Text(stringResource(R.string.sleep_turn_off)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
     )
 }

@@ -18,6 +18,20 @@ android {
         versionName = "1.0.0"
     }
 
+    // Release signing comes from environment variables only (GitHub Actions Secrets).
+    // Nothing secret is ever committed. Without them the release APK is simply left unsigned.
+    val keystorePath: String? = System.getenv("MELOA_KEYSTORE_FILE")
+    signingConfigs {
+        if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("MELOA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("MELOA_KEY_ALIAS")
+                keyPassword = System.getenv("MELOA_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -25,6 +39,7 @@ android {
         }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

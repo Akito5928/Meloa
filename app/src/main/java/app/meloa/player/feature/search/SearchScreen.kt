@@ -1,5 +1,7 @@
 package app.meloa.player.feature.search
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,34 +29,34 @@ fun SearchScreen(onOpenDetail: (DetailKind, String) -> Unit, modifier: Modifier 
     val actions = rememberTrackActions()
 
     Column(modifier.fillMaxSize()) {
-        ScreenHeader("Search")
+        ScreenHeader(stringResource(R.string.search_title))
         OutlinedTextField(
             value = query,
             onValueChange = vm::setQuery,
             modifier = Modifier.fillMaxWidth().padding(horizontal = MeloaSpacing.M),
             singleLine = true,
-            placeholder = { Text("Songs, artists, albums") },
+            placeholder = { Text(stringResource(R.string.search_placeholder)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { vm.setQuery("") }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search") }
+                if (query.isNotEmpty()) IconButton(onClick = { vm.setQuery("") }) { Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.search_clear)) }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         )
         val r = results
         when {
-            r == null -> EmptyState("Search your library", "Works with hiragana / katakana and full / half width characters.")
-            r.isEmpty -> EmptyState("No results", "Nothing matched \"$query\".")
+            r == null -> EmptyState(stringResource(R.string.search_hint_title), stringResource(R.string.search_hint_msg))
+            r.isEmpty -> EmptyState(stringResource(R.string.search_no_results_title), stringResource(R.string.search_no_results_msg, query))
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 if (r.artists.isNotEmpty()) {
-                    item { SectionTitle("Artists") }
-                    items(r.artists, key = { "ar:" + it.key }) { g -> GroupRow(g.name, "${g.trackCount} songs", g.artworkUri, { onOpenDetail(DetailKind.ARTIST, g.key) }) }
+                    item { SectionTitle(stringResource(R.string.section_artists)) }
+                    items(r.artists, key = { "ar:" + it.key }) { g -> GroupRow(g.name, songCountText(g.trackCount), g.artworkUri, { onOpenDetail(DetailKind.ARTIST, g.key) }) }
                 }
                 if (r.albums.isNotEmpty()) {
-                    item { SectionTitle("Albums") }
-                    items(r.albums, key = { "al:" + it.key }) { a -> GroupRow(a.name, "${a.artist} • ${a.trackCount} songs", a.artworkUri, { onOpenDetail(DetailKind.ALBUM, a.key) }) }
+                    item { SectionTitle(stringResource(R.string.section_albums)) }
+                    items(r.albums, key = { "al:" + it.key }) { a -> GroupRow(a.name, "${a.artist} • ${songCountText(a.trackCount)}", a.artworkUri, { onOpenDetail(DetailKind.ALBUM, a.key) }) }
                 }
                 if (r.songs.isNotEmpty()) {
-                    item { SectionTitle("Songs") }
+                    item { SectionTitle(stringResource(R.string.section_songs)) }
                     trackItems(r.songs, playback.currentId, actions, onPlay = { actions.play(r.songs, it) })
                 }
             }

@@ -1,5 +1,6 @@
 package app.meloa.player.playback
 
+import app.meloa.player.R
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
@@ -64,8 +65,8 @@ class PlaybackConnection(
     private val _queue = MutableStateFlow<List<QueueItem>>(emptyList())
     val queue: StateFlow<List<QueueItem>> = _queue.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 8)
+    val messages: SharedFlow<Int> = _messages.asSharedFlow()
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -77,11 +78,11 @@ class PlaybackConnection(
             _messages.tryEmit(
                 when (error.errorCode) {
                     PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
-                    PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> "File not found or not accessible. Skipping."
+                    PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> R.string.msg_file_not_found
                     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
                     PlaybackException.ERROR_CODE_DECODING_FAILED,
-                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "This file format isn't supported on this device."
-                    else -> "Playback error. Skipping."
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> R.string.msg_unsupported_format
+                    else -> R.string.msg_playback_error
                 },
             )
         }
@@ -102,7 +103,7 @@ class PlaybackConnection(
                 scope.launch { restoreIfEmpty(c) }
             } catch (e: Exception) {
                 future = null
-                _messages.tryEmit("Could not connect to the player service.")
+                _messages.tryEmit(R.string.msg_connect_failed)
             }
         }, ContextCompat.getMainExecutor(context))
     }

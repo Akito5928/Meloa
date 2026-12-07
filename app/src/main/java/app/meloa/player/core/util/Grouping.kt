@@ -3,13 +3,14 @@ package app.meloa.player.core.util
 import app.meloa.player.core.model.AlbumGroup
 import app.meloa.player.core.model.NamedGroup
 import app.meloa.player.core.model.Track
-import app.meloa.player.core.model.UNKNOWN_FOLDER
+import app.meloa.player.core.model.UnknownLabels
 
 object Grouping {
     fun albumKey(t: Track): String = (t.albumArtist ?: t.artist ?: "") + "\u0001" + (t.album ?: "")
-    fun artistKey(t: Track): String = t.displayArtist
+    /** Language-independent keys: '' means the tag is missing. */
+    fun artistKey(t: Track): String = t.artist?.takeIf { it.isNotBlank() } ?: ""
     fun folderKey(t: Track): String = t.folderPath ?: ""
-    fun genreKey(t: Track): String = t.displayGenre
+    fun genreKey(t: Track): String = t.genre?.takeIf { it.isNotBlank() } ?: ""
 
     fun albums(tracks: List<Track>): List<AlbumGroup> =
         tracks.groupBy { albumKey(it) }.map { (key, list) ->
@@ -23,13 +24,13 @@ object Grouping {
             )
         }.sortedWith { a, b -> TrackSorter.compareText(a.name, b.name) }
 
-    fun artists(tracks: List<Track>): List<NamedGroup> = named(tracks, { artistKey(it) }) { it }
+    fun artists(tracks: List<Track>): List<NamedGroup> = named(tracks, { artistKey(it) }) { it.ifBlank { UnknownLabels.artist } }
 
-    fun genres(tracks: List<Track>): List<NamedGroup> = named(tracks, { genreKey(it) }) { it }
+    fun genres(tracks: List<Track>): List<NamedGroup> = named(tracks, { genreKey(it) }) { it.ifBlank { UnknownLabels.genre } }
 
     fun folders(tracks: List<Track>): List<NamedGroup> =
         named(tracks, { folderKey(it) }) { key ->
-            key.trimEnd('/').substringAfterLast('/').ifBlank { UNKNOWN_FOLDER }
+            key.trimEnd('/').substringAfterLast('/').ifBlank { UnknownLabels.folder }
         }
 
     private fun named(
@@ -41,5 +42,5 @@ object Grouping {
             NamedGroup(key, nameOf(key), list.size, list.first().contentUri)
         }.sortedWith { a, b -> TrackSorter.compareText(a.name, b.name) }
 
-    fun folderLabel(key: String): String = key.trimEnd('/').substringAfterLast('/').ifBlank { UNKNOWN_FOLDER }
+    fun folderLabel(key: String): String = key.trimEnd('/').substringAfterLast('/').ifBlank { UnknownLabels.folder }
 }

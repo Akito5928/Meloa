@@ -21,3 +21,9 @@
 - Android 13+では、ユーザーが選んだ歌詞フォルダ以外の.lrcはMediaStoreから見えない場合がある
 - Ogg/Opusの埋め込み歌詞は未対応(.lrcは利用可)
 - 実機確認(Galaxy A25 5G / Android 16)は未実施
+
+## リリース
+- 手順(署名キー・ビルド・更新): [`docs/RELEASE.md`](docs/RELEASE.md)
+- 実機テスト: [`docs/DEVICE_TEST_CHECKLIST.md`](docs/DEVICE_TEST_CHECKLIST.md)
+- 変更履歴: [`CHANGELOG.md`](CHANGELOG.md) / リリースノート: [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
+- 言語: システム既定 / 日本語 / English(設定 → 一般 → 言語)

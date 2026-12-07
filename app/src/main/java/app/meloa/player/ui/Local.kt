@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.meloa.player.AppContainer
+import app.meloa.player.core.locale.AppLanguage
 
 val LocalContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer not provided") }
 
@@ -16,8 +17,10 @@ inline fun <reified VM : ViewModel> containerViewModel(
     crossinline factory: (AppContainer) -> VM,
 ): VM {
     val container = LocalContainer.current
+    // A new language gets fresh ViewModels so cached, already-localized labels are rebuilt.
+    val language = AppLanguage.load(androidx.compose.ui.platform.LocalContext.current).name
     return viewModel(
-        key = key,
+        key = (key ?: VM::class.java.name) + ":" + language,
         factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = factory(container) as T

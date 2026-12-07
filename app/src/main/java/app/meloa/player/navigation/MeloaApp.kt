@@ -3,6 +3,7 @@ package app.meloa.player.navigation
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.slideInVertically
@@ -30,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.meloa.player.R
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -57,13 +60,13 @@ import app.meloa.player.permissions.AudioPermission
 import app.meloa.player.ui.LocalContainer
 import app.meloa.player.ui.theme.MeloaColors
 
-private data class NavItem(val destination: MeloaDestination, val label: String, val icon: ImageVector)
+private data class NavItem(val destination: MeloaDestination, @StringRes val label: Int, val icon: ImageVector)
 
 private val navItems = listOf(
-    NavItem(MeloaDestination.Home, "Home", Icons.Filled.Home),
-    NavItem(MeloaDestination.Library, "Library", Icons.Filled.LibraryMusic),
-    NavItem(MeloaDestination.Search, "Search", Icons.Filled.Search),
-    NavItem(MeloaDestination.Settings, "Settings", Icons.Filled.Settings),
+    NavItem(MeloaDestination.Home, R.string.nav_home, Icons.Filled.Home),
+    NavItem(MeloaDestination.Library, R.string.nav_library, Icons.Filled.LibraryMusic),
+    NavItem(MeloaDestination.Search, R.string.nav_search, Icons.Filled.Search),
+    NavItem(MeloaDestination.Settings, R.string.nav_settings, Icons.Filled.Settings),
 )
 
 @Composable
@@ -102,7 +105,7 @@ fun MeloaApp() {
         }
     }
     LaunchedEffect(Unit) {
-        container.playback.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        container.playback.messages.collect { resId -> Toast.makeText(context, resId, Toast.LENGTH_SHORT).show() }
     }
 
     val navController = rememberNavController()
@@ -122,6 +125,7 @@ fun MeloaApp() {
                     MiniPlayer(onOpen = ::openPlayer)
                     NavigationBar(containerColor = MeloaColors.Surface) {
                         navItems.forEach { item ->
+                            val label = stringResource(item.label)
                             NavigationBarItem(
                                 selected = destination?.hierarchy?.any { it.route == item.destination.route } == true,
                                 onClick = {
@@ -131,8 +135,8 @@ fun MeloaApp() {
                                         restoreState = true
                                     }
                                 },
-                                icon = { Icon(item.icon, contentDescription = item.label) },
-                                label = { Text(item.label) },
+                                icon = { Icon(item.icon, contentDescription = label) },
+                                label = { Text(label) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MeloaColors.Background,
                                     selectedTextColor = MeloaColors.Cyan,

@@ -21,23 +21,14 @@ object SmartPlaylistEvaluator {
                 tracks.filter { it.lastPlayedAt != null }.sortedByDescending { it.lastPlayedAt }.take(limit)
             SmartKind.ARTIST ->
                 TrackSorter.sort(
-                    tracks.filter { value.isNotEmpty() && it.displayArtist.equals(value, ignoreCase = true) },
+                    tracks.filter { value.isNotEmpty() && (it.artist ?: "").trim().equals(value, ignoreCase = true) },
                     SortField.TITLE, SortDirection.ASC,
                 ).take(limit)
             SmartKind.GENRE ->
                 TrackSorter.sort(
-                    tracks.filter { value.isNotEmpty() && it.displayGenre.equals(value, ignoreCase = true) },
+                    tracks.filter { value.isNotEmpty() && (it.genre ?: "").trim().equals(value, ignoreCase = true) },
                     SortField.TITLE, SortDirection.ASC,
                 ).take(limit)
         }
-    }
-
-    fun describe(rule: SmartRule): String = when (rule.kind) {
-        SmartKind.FAVORITES -> "All favorite songs"
-        SmartKind.RECENTLY_ADDED -> "Latest ${rule.limit} added songs"
-        SmartKind.MOST_PLAYED -> "Top ${rule.limit} most played songs"
-        SmartKind.RECENTLY_PLAYED -> "Latest ${rule.limit} played songs"
-        SmartKind.ARTIST -> "Songs by ${rule.value.orEmpty()}"
-        SmartKind.GENRE -> "Songs in genre ${rule.value.orEmpty()}"
     }
 }

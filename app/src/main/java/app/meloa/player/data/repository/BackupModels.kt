@@ -1,5 +1,7 @@
 package app.meloa.player.data.repository
 
+import androidx.annotation.StringRes
+import app.meloa.player.R
 import app.meloa.player.core.model.Track
 import app.meloa.player.core.util.SearchNormalizer
 import kotlinx.serialization.Serializable
@@ -44,7 +46,7 @@ data class BackupTrackMeta(
 @Serializable
 data class BackupMetadata(val items: List<BackupTrackMeta> = emptyList())
 
-class BackupException(message: String) : Exception(message)
+class BackupException(@StringRes val resId: Int, val args: List<Any> = emptyList()) : Exception("Backup error (resId=$resId)")
 
 /** Pure validation of an untrusted backup ZIP. Nothing is ever written to disk from the archive. */
 object BackupValidator {
@@ -61,12 +63,12 @@ object BackupValidator {
             while (true) {
                 val entry = zip.nextEntry ?: break
                 count++
-                if (count > MAX_ENTRIES) throw BackupException("The backup contains too many files.")
+                if (count > MAX_ENTRIES) throw BackupException(R.string.backup_err_too_many)
                 val name = entry.name
                 if (entry.isDirectory || name !in allowedEntries) {
-                    throw BackupException("The backup contains an unexpected entry: ${name.take(60)}")
+                    throw BackupException(R.string.backup_err_unexpected_entry, listOf(name.take(60)))
                 }
-                if (result.containsKey(name)) throw BackupException("The backup contains duplicate entries.")
+                if (result.containsKey(name)) throw BackupException(R.string.backup_err_duplicate)
                 val out = ByteArrayOutputStream()
                 val buf = ByteArray(16 * 1024)
                 var size = 0
@@ -76,20 +78,20 @@ object BackupValidator {
                     size += n
                     total += n
                     if (size > MAX_ENTRY_BYTES || total > MAX_TOTAL_BYTES) {
-                        throw BackupException("The backup is too large.")
+                        throw BackupException(R.string.backup_err_too_large)
                     }
                     out.write(buf, 0, n)
                 }
                 result[name] = out.toByteArray()
             }
         }
-        if ("manifest.json" !in result) throw BackupException("This is not a Meloa backup (manifest.json missing).")
+        if ("manifest.json" !in result) throw BackupException(R.string.backup_err_no_manifest)
         return result
     }
 
     fun checkManifest(m: BackupManifest) {
         if (m.formatVersion < 1 || m.formatVersion > BACKUP_FORMAT_VERSION) {
-            throw BackupException("Unsupported backup format version ${m.formatVersion}.")
+            throw BackupException(R.string.backup_err_version, listOf(m.formatVersion))
         }
     }
 }

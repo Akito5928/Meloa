@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
 import androidx.room.withTransaction
+import app.meloa.player.R
 import app.meloa.player.core.model.Track
+import app.meloa.player.core.util.UiText
 import app.meloa.player.data.local.MeloaDatabase
 import app.meloa.player.data.local.PlayHistoryEntity
 import app.meloa.player.data.local.TrackEntity
@@ -31,8 +33,8 @@ import kotlinx.coroutines.withContext
 
 data class ScanUiState(
     val running: Boolean = false,
-    val error: String? = null,
-    val lastResult: String? = null,
+    val error: UiText? = null,
+    val lastResult: UiText? = null,
 )
 
 data class SyncResult(val added: Int, val updated: Int, val removed: Int)
@@ -74,7 +76,7 @@ class TrackRepository(
         _scan.value = ScanUiState(running = true)
         try {
             if (!AudioPermission.isGranted(context)) {
-                _scan.value = ScanUiState(error = "Audio permission is required to scan your music.")
+                _scan.value = ScanUiState(error = UiText(R.string.scan_error_permission))
                 return
             }
             val generation = currentGeneration()
@@ -87,14 +89,14 @@ class TrackRepository(
             val result = withContext(Dispatchers.IO) { syncOnce() }
             settings.setLastScan(System.currentTimeMillis(), generation ?: -1L)
             _scan.value = ScanUiState(
-                lastResult = "Added ${result.added}, updated ${result.updated}, removed ${result.removed}",
+                lastResult = UiText(R.string.scan_result, listOf(result.added, result.updated, result.removed)),
             )
         } catch (e: CancellationException) {
             _scan.value = ScanUiState()
             throw e
         } catch (e: Exception) {
             // A failed scan never wipes the existing library.
-            _scan.value = ScanUiState(error = e.message ?: "Scan failed")
+            _scan.value = ScanUiState(error = UiText(R.string.scan_failed, listOf(e.message ?: "")))
         }
     }
 

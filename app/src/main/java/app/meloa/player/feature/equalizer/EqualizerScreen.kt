@@ -1,5 +1,7 @@
 package app.meloa.player.feature.equalizer
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -21,30 +23,28 @@ fun EqualizerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by eq.state.collectAsState()
 
     Column(modifier.fillMaxSize()) {
-        ScreenHeader("Equalizer", onBack = onBack)
+        ScreenHeader(stringResource(R.string.eq_title), onBack = onBack)
         if (!state.available) {
-            EmptyState("Equalizer unavailable", "This device doesn't support the system equalizer, or the player isn't ready yet.")
+            EmptyState(stringResource(R.string.eq_unavailable_title), stringResource(R.string.eq_unavailable_msg))
             return@Column
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(MeloaSpacing.M)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Enable equalizer", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.eq_enable), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Switch(checked = state.enabled, onCheckedChange = eq::setEnabled)
             }
             Spacer(Modifier.height(MeloaSpacing.M))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(MeloaSpacing.S)) {
                 items(EqPreset.entries.toList()) { p ->
-                    FilterChip(selected = state.preset == p, onClick = { eq.selectPreset(p) }, label = { Text(p.label) })
+                    FilterChip(selected = state.preset == p, onClick = { eq.selectPreset(p) }, label = { Text(stringResource(p.labelRes)) })
                 }
             }
             Spacer(Modifier.height(MeloaSpacing.L))
             state.bands.forEachIndexed { i, band ->
                 val level = state.levelsMb.getOrElse(i) { 0 }
-                Text(
-                    (if (band.centerHz >= 1000) "%.1f kHz".format(band.centerHz / 1000f) else "${band.centerHz} Hz") +
-                        "   ${"%+.1f".format(level / 100f)} dB",
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                val freq = if (band.centerHz >= 1000) stringResource(R.string.eq_band_khz, band.centerHz / 1000f)
+                else stringResource(R.string.eq_band_hz, band.centerHz)
+                Text(freq + "   " + stringResource(R.string.eq_level_db, level / 100f), style = MaterialTheme.typography.labelMedium)
                 Slider(
                     value = level.toFloat(),
                     onValueChange = { eq.setBandLevel(i, it.toInt()) },

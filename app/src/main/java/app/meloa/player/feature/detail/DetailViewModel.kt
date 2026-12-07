@@ -7,6 +7,7 @@ import app.meloa.player.core.model.DetailKind
 import app.meloa.player.core.model.PlaylistType
 import app.meloa.player.core.model.SmartKind
 import app.meloa.player.core.model.SmartRule
+import app.meloa.player.core.model.UnknownLabels
 import app.meloa.player.core.model.Track
 import app.meloa.player.core.util.Grouping
 import app.meloa.player.core.util.SmartPlaylistEvaluator
@@ -29,17 +30,15 @@ class DetailViewModel(
     private val tracksFlow = c.trackRepository.tracks
     private val playlistId: Long? = if (kind == DetailKind.PLAYLIST) key.toLongOrNull() else null
 
-    val title: StateFlow<String> = when (kind) {
-        DetailKind.ALBUM -> flowOf(key.substringAfter('\u0001', "").ifBlank { app.meloa.player.core.model.UNKNOWN_ALBUM })
-        DetailKind.ARTIST, DetailKind.GENRE -> flowOf(key)
-        DetailKind.FOLDER -> flowOf(Grouping.folderLabel(key))
-        DetailKind.PLAYLIST -> c.playlistRepository.observePlaylistName(playlistId ?: -1).map { it ?: "Playlist" }
-        DetailKind.FAVORITES -> flowOf("Favorites")
-        DetailKind.RECENT_ADDED -> flowOf("Recently Added")
-        DetailKind.RECENT_PLAYED -> flowOf("Recently Played")
-        DetailKind.FREQUENT -> flowOf("Frequently Played")
-        DetailKind.HISTORY -> flowOf("Play History")
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+    /** Name for kinds that have one; fixed-title kinds are resolved from resources in the screen. */
+    val name: StateFlow<String?> = when (kind) {
+        DetailKind.ALBUM -> flowOf<String?>(key.substringAfter('\u0001', "").ifBlank { UnknownLabels.album })
+        DetailKind.ARTIST -> flowOf<String?>(key.ifBlank { UnknownLabels.artist })
+        DetailKind.GENRE -> flowOf<String?>(key.ifBlank { UnknownLabels.genre })
+        DetailKind.FOLDER -> flowOf<String?>(Grouping.folderLabel(key))
+        DetailKind.PLAYLIST -> c.playlistRepository.observePlaylistName(playlistId ?: -1)
+        else -> flowOf<String?>(null)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val isNormalPlaylist: StateFlow<Boolean> =
         (playlistId?.let { c.playlistRepository.observePlaylistType(it).map { t -> t == PlaylistType.NORMAL } } ?: flowOf(false))

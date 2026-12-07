@@ -1,0 +1,47 @@
+name: Create release signing key (run once)
+
+# Generates the permanent Meloa release signing key and publishes it as a short-lived workflow artifact.
+# See docs/RELEASE.md for the full procedure. Run this ONCE, then store the key safely and register the secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type CREATE to confirm (the key is permanent; losing it means users must reinstall)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  create-key:
+    if: ${{ github.event.inputs.confirm == 'CREATE' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Generate keystore
+        run: |
+          set -euo pipefail
+          mkdir out
+          PASS=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 24)
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -v -keystore out/meloa-release.jks -alias meloa \
+            -keyalg RSA -keysize 4096 -validity 36500 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Meloa, O=Meloa, C=JP" >/dev/null 2>&1
+          base64 -w0 out/meloa-release.jks > out/MELOA_KEYSTORE_BASE64.txt
+          {
+            echo "MELOA_KEYSTORE_PASSWORD=$PASS"
+            echo "MELOA_KEY_ALIAS=meloa"
+            echo "MELOA_KEY_PASSWORD=$PASS"
+          } > out/SECRETS_TO_REGISTER.txt
+          keytool -list -keystore out/meloa-release.jks -storepass "$PASS" | grep -i "fingerprint" | head -n 2 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meloa-signing-key
+          path: out/
+          retention-days: 1

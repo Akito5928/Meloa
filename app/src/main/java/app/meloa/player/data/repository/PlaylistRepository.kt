@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import app.meloa.player.core.model.PlaylistSummary
 import app.meloa.player.core.model.PlaylistType
 import app.meloa.player.core.model.SmartRule
+import app.meloa.player.core.model.UnknownLabels
 import app.meloa.player.core.model.Track
 import app.meloa.player.core.util.SmartPlaylistEvaluator
 import app.meloa.player.data.local.MeloaDatabase
@@ -70,7 +71,7 @@ class PlaylistRepository(
         val now = System.currentTimeMillis()
         dao.insertPlaylist(
             PlaylistEntity(
-                name = name.trim().ifBlank { "Playlist" }, type = PlaylistType.NORMAL.name,
+                name = name.trim().ifBlank { UnknownLabels.playlist }, type = PlaylistType.NORMAL.name,
                 createdAt = now, updatedAt = now, sortOrder = dao.maxSortOrder() + 1,
             ),
         )
@@ -80,7 +81,7 @@ class PlaylistRepository(
         val now = System.currentTimeMillis()
         dao.insertPlaylist(
             PlaylistEntity(
-                name = name.trim().ifBlank { "Smart playlist" }, type = PlaylistType.SMART.name,
+                name = name.trim().ifBlank { UnknownLabels.smartPlaylist }, type = PlaylistType.SMART.name,
                 createdAt = now, updatedAt = now, smartRuleJson = encodeRule(rule),
                 sortOrder = dao.maxSortOrder() + 1,
             ),

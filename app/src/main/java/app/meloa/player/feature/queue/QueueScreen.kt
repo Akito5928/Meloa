@@ -1,5 +1,7 @@
 package app.meloa.player.feature.queue
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,14 +34,14 @@ fun QueueScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxSize()) {
         ScreenHeader(
-            "Queue", subtitle = "${queue.size} songs", onBack = onBack,
+            stringResource(R.string.queue_title), subtitle = songCountText(queue.size), onBack = onBack,
             actions = {
                 IconButton(onClick = { confirmClear = true }, enabled = queue.isNotEmpty()) {
-                    Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear queue")
+                    Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(R.string.queue_clear))
                 }
             },
         )
-        if (queue.isEmpty()) EmptyState("Queue is empty", "Use \"Play next\" or \"Add to queue\" on any song.")
+        if (queue.isEmpty()) EmptyState(stringResource(R.string.queue_empty_title), stringResource(R.string.queue_empty_msg))
         else LazyColumn(Modifier.fillMaxSize(), state = listState) {
             itemsIndexed(queue, key = { i, q -> "$i:${q.mediaId}" }) { i, q ->
                 val current = i == ui.currentIndex
@@ -57,18 +59,18 @@ fun QueueScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     IconButton(onClick = { playback.move(i, i - 1) }, enabled = i > 0) {
-                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move up")
+                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.menu_move_up))
                     }
                     IconButton(onClick = { playback.move(i, i + 1) }, enabled = i < queue.lastIndex) {
-                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move down")
+                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.menu_move_down))
                     }
-                    IconButton(onClick = { playback.removeAt(i) }) { Icon(Icons.Filled.Close, contentDescription = "Remove from queue") }
+                    IconButton(onClick = { playback.removeAt(i) }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.queue_remove)) }
                 }
             }
         }
     }
     if (confirmClear) {
-        ConfirmDialog("Clear queue?", "Playback will stop. Your playlists are not affected.", "Clear",
+        ConfirmDialog(stringResource(R.string.queue_clear_title), stringResource(R.string.queue_clear_message), stringResource(R.string.common_clear),
             onDismiss = { confirmClear = false }) { playback.clearQueue(); confirmClear = false }
     }
 }

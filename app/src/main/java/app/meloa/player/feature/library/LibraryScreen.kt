@@ -1,5 +1,7 @@
 package app.meloa.player.feature.library
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,8 +22,8 @@ import app.meloa.player.core.model.PlaylistSummary
 import app.meloa.player.core.model.PlaylistType
 import app.meloa.player.core.model.SortDirection
 import app.meloa.player.core.model.SortField
-import app.meloa.player.core.util.SmartPlaylistEvaluator
 import app.meloa.player.feature.playlist.SmartPlaylistDialog
+import app.meloa.player.feature.playlist.smartDescription
 import app.meloa.player.ui.LocalContainer
 import app.meloa.player.ui.components.*
 import app.meloa.player.ui.containerViewModel
@@ -48,17 +50,17 @@ fun LibraryScreen(onOpenDetail: (DetailKind, String) -> Unit, modifier: Modifier
 
     Column(modifier.fillMaxSize()) {
         ScreenHeader(
-            title = "Library",
-            subtitle = if (scan.running) "Scanning…" else scan.lastResult,
+            title = stringResource(R.string.library_title),
+            subtitle = if (scan.running) stringResource(R.string.library_scanning) else scan.lastResult?.asString(),
             actions = {
                 if (selected == LibraryTab.SONGS.ordinal) {
                     Box {
-                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.SwapVert, contentDescription = "Sort songs") }
+                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.SwapVert, contentDescription = stringResource(R.string.library_sort_songs)) }
                         DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                             SortField.entries.forEach { f ->
                                 val active = settings.songSortField == f
                                 DropdownMenuItem(
-                                    text = { Text(f.label + if (active) (if (settings.songSortDirection == SortDirection.ASC) "  ↑" else "  ↓") else "") },
+                                    text = { Text(stringResource(f.labelRes) + if (active) (if (settings.songSortDirection == SortDirection.ASC) "  ↑" else "  ↓") else "") },
                                     onClick = {
                                         val dir = if (active && settings.songSortDirection == SortDirection.ASC) SortDirection.DESC else SortDirection.ASC
                                         vm.setSort(f, dir); sortMenu = false
@@ -70,24 +72,24 @@ fun LibraryScreen(onOpenDetail: (DetailKind, String) -> Unit, modifier: Modifier
                 }
                 if (selected == LibraryTab.PLAYLISTS.ordinal) {
                     Box {
-                        IconButton(onClick = { addMenu = true }) { Icon(Icons.Filled.Add, contentDescription = "New playlist") }
+                        IconButton(onClick = { addMenu = true }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.playlist_new)) }
                         DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
-                            DropdownMenuItem(text = { Text("New playlist") }, onClick = { addMenu = false; showCreate = true })
-                            DropdownMenuItem(text = { Text("New smart playlist") }, onClick = { addMenu = false; showCreateSmart = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.playlist_new)) }, onClick = { addMenu = false; showCreate = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.smart_new_playlist)) }, onClick = { addMenu = false; showCreateSmart = true })
                         }
                     }
                 }
                 IconButton(onClick = { if (scan.running) vm.cancelScan() else vm.rescan() }) {
-                    Icon(Icons.Filled.Refresh, contentDescription = if (scan.running) "Cancel scan" else "Rescan library")
+                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(if (scan.running) R.string.library_cancel_scan else R.string.library_rescan))
                 }
             },
         )
         if (scan.running) LinearProgressIndicator(Modifier.fillMaxWidth())
-        scan.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = MeloaSpacing.M)) }
+        scan.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = MeloaSpacing.M)) }
 
         ScrollableTabRow(selectedTabIndex = selected, edgePadding = MeloaSpacing.S) {
             LibraryTab.entries.forEachIndexed { i, t ->
-                Tab(selected = selected == i, onClick = { tab = i; vm.setTab(i) }, text = { Text(t.label) })
+                Tab(selected = selected == i, onClick = { tab = i; vm.setTab(i) }, text = { Text(stringResource(t.labelRes)) })
             }
         }
 
@@ -96,7 +98,7 @@ fun LibraryScreen(onOpenDetail: (DetailKind, String) -> Unit, modifier: Modifier
         } else when (LibraryTab.entries[selected]) {
             LibraryTab.SONGS -> {
                 val songs by vm.songs.collectAsState()
-                if (songs.isEmpty()) EmptyState("No songs", "Pull a rescan from the refresh button once you've added music.")
+                if (songs.isEmpty()) EmptyState(stringResource(R.string.songs_empty_title), stringResource(R.string.songs_empty_msg))
                 else LazyColumn(Modifier.fillMaxSize()) {
                     item { PlayShuffleRow(
                         onPlay = { actions.play(songs, 0) },
@@ -109,7 +111,7 @@ fun LibraryScreen(onOpenDetail: (DetailKind, String) -> Unit, modifier: Modifier
                 val albums by vm.albums.collectAsState()
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(albums, key = { it.key }) { a ->
-                        GroupRow(a.name, "${a.artist} • ${a.trackCount} songs", a.artworkUri, { onOpenDetail(DetailKind.ALBUM, a.key) })
+                        GroupRow(a.name, "${a.artist} • ${songCountText(a.trackCount)}", a.artworkUri, { onOpenDetail(DetailKind.ALBUM, a.key) })
                     }
                 }
             }
@@ -123,14 +125,14 @@ fun LibraryScreen(onOpenDetail: (DetailKind, String) -> Unit, modifier: Modifier
         }
     }
     TrackActionsDialogs(actions)
-    if (showCreate) SimpleTextDialog("New playlist", onDismiss = { showCreate = false }) { vm.createPlaylist(it); showCreate = false }
+    if (showCreate) SimpleTextDialog(stringResource(R.string.playlist_new), onDismiss = { showCreate = false }) { vm.createPlaylist(it); showCreate = false }
     if (showCreateSmart) SmartPlaylistDialog(onDismiss = { showCreateSmart = false }) { n, r -> vm.createSmartPlaylist(n, r); showCreateSmart = false }
 }
 
 @Composable
 private fun NamedList(groups: List<NamedGroup>, onClick: (NamedGroup) -> Unit) {
     LazyColumn(Modifier.fillMaxSize()) {
-        items(groups, key = { it.key }) { g -> GroupRow(g.name, "${g.trackCount} songs", g.artworkUri, { onClick(g) }) }
+        items(groups, key = { it.key }) { g -> GroupRow(g.name, songCountText(g.trackCount), g.artworkUri, { onClick(g) }) }
     }
 }
 
@@ -139,25 +141,25 @@ private fun PlaylistList(playlists: List<PlaylistSummary>, vm: LibraryViewModel,
     var renaming by remember { mutableStateOf<PlaylistSummary?>(null) }
     var deleting by remember { mutableStateOf<PlaylistSummary?>(null) }
     if (playlists.isEmpty()) {
-        EmptyState("No playlists", "Create one with the + button above.")
+        EmptyState(stringResource(R.string.playlists_empty_title), stringResource(R.string.playlists_empty_msg))
     } else LazyColumn(Modifier.fillMaxSize()) {
         items(playlists, key = { it.id }) { p ->
             var menu by remember { mutableStateOf(false) }
-            val sub = if (p.type == PlaylistType.SMART && p.rule != null) "Smart • ${SmartPlaylistEvaluator.describe(p.rule)}" else "${p.trackCount} songs"
+            val sub = if (p.type == PlaylistType.SMART && p.rule != null) stringResource(R.string.smart_prefix, smartDescription(p.rule)) else songCountText(p.trackCount)
             GroupRow(p.name, sub, null, { onOpen(p) }) {
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Options for ${p.name}") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.playlist_options_for, p.name)) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = p })
-                        DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; deleting = p })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.common_rename)) }, onClick = { menu = false; renaming = p })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.common_delete)) }, onClick = { menu = false; deleting = p })
                     }
                 }
             }
         }
     }
-    renaming?.let { p -> SimpleTextDialog("Rename playlist", initial = p.name, onDismiss = { renaming = null }) { vm.renamePlaylist(p.id, it); renaming = null } }
+    renaming?.let { p -> SimpleTextDialog(stringResource(R.string.playlist_rename_title), initial = p.name, onDismiss = { renaming = null }) { vm.renamePlaylist(p.id, it); renaming = null } }
     deleting?.let { p ->
-        ConfirmDialog("Delete playlist?", "\"\${p.name}\" will be deleted. Your music files are not affected.", "Delete",
+        ConfirmDialog(stringResource(R.string.playlist_delete_title), stringResource(R.string.playlist_delete_message, p.name), stringResource(R.string.common_delete),
             onDismiss = { deleting = null }) { vm.deletePlaylist(p.id); deleting = null }
     }
 }

@@ -1,5 +1,7 @@
 package app.meloa.player.feature.player
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -40,10 +42,10 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = playback::togglePlay) {
-                    Icon(if (ui.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (ui.isPlaying) "Pause" else "Play")
+                    Icon(if (ui.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = stringResource(if (ui.isPlaying) R.string.common_pause else R.string.common_play))
                 }
                 IconButton(onClick = playback::next, enabled = ui.hasNext) {
-                    Icon(Icons.Filled.SkipNext, contentDescription = "Next")
+                    Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.common_next))
                 }
             }
         }

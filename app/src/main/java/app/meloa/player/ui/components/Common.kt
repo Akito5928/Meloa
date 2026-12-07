@@ -1,5 +1,7 @@
 package app.meloa.player.ui.components
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,7 +71,7 @@ fun ScreenHeader(
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
             }
         } else Spacer(Modifier.width(MeloaSpacing.S))
         Column(Modifier.weight(1f)) {
@@ -90,7 +92,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, onSeeAll: (() -> U
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        if (onSeeAll != null) TextButton(onClick = onSeeAll) { Text("See all") }
+        if (onSeeAll != null) TextButton(onClick = onSeeAll) { Text(stringResource(R.string.common_see_all)) }
     }
 }
 
@@ -138,8 +140,8 @@ fun GroupRow(
 fun SimpleTextDialog(
     title: String,
     initial: String = "",
-    confirmLabel: String = "OK",
-    label: String = "Name",
+    confirmLabel: String = stringResource(R.string.common_ok),
+    label: String = stringResource(R.string.common_name),
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
@@ -149,7 +151,7 @@ fun SimpleTextDialog(
         title = { Text(title) },
         text = { OutlinedTextField(value = text, onValueChange = { text = it.take(120) }, singleLine = true, label = { Text(label) }) },
         confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { onConfirm(text) }) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -166,6 +168,15 @@ fun ConfirmDialog(
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
+
+@Composable
+fun songCountText(count: Int): String {
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    return resources.getQuantityString(R.plurals.songs_count, count, count)
+}
+
+@Composable
+fun app.meloa.player.core.util.UiText.asString(): String = stringResource(id, *args.toTypedArray())

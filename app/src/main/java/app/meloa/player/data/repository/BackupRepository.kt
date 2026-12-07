@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import app.meloa.player.BuildConfig
+import app.meloa.player.R
+import app.meloa.player.core.model.UnknownLabels
 import app.meloa.player.core.model.PlaylistType
 import app.meloa.player.core.model.Track
 import app.meloa.player.data.local.MeloaDatabase
@@ -50,7 +52,7 @@ class BackupRepository(
             .map { BackupTrackMeta(ref(it), it.isFavorite, it.playCount, it.lastPlayedAt) }
 
         val out = context.contentResolver.openOutputStream(target, "w")
-            ?: throw BackupException("Could not open the destination file.")
+            ?: throw BackupException(R.string.backup_err_open_destination)
         ZipOutputStream(out.buffered()).use { zip ->
             fun put(name: String, text: String) {
                 zip.putNextEntry(ZipEntry(name))
@@ -71,7 +73,7 @@ class BackupRepository(
      */
     suspend fun import(source: Uri): ImportResult = withContext(Dispatchers.IO) {
         val bytes = context.contentResolver.openInputStream(source)?.use { BackupValidator.readEntries(it) }
-            ?: throw BackupException("Could not open the selected file.")
+            ?: throw BackupException(R.string.backup_err_open_source)
         val manifest = decode(BackupManifest.serializer(), bytes["manifest.json"])
         BackupValidator.checkManifest(manifest)
         val playlists = bytes["playlists.json"]?.let { decode(BackupPlaylists.serializer(), it) } ?: BackupPlaylists()
@@ -93,10 +95,10 @@ class BackupRepository(
             for (p in playlists.playlists.take(500)) {
                 val isSmart = p.type == PlaylistType.SMART.name
                 if (isSmart && playlistRepository.decodeRule(p.smartRuleJson) == null) continue
-                var name = p.name.trim().ifBlank { "Playlist" }.take(120)
-                if (name in names) name = "$name (imported)"
+                var name = p.name.trim().ifBlank { UnknownLabels.playlist }.take(120)
+                if (name in names) name = "$name (${UnknownLabels.importedSuffix})"
                 var n = 2
-                while (name in names) name = "${p.name.trim().take(110)} (imported $n)".also { n++ }
+                while (name in names) name = "${p.name.trim().take(110)} (${UnknownLabels.importedSuffix} $n)".also { n++ }
                 names += name
                 val id = playlistDao.insertPlaylist(
                     PlaylistEntity(
@@ -130,11 +132,11 @@ class BackupRepository(
     }
 
     private fun <T> decode(s: kotlinx.serialization.KSerializer<T>, data: ByteArray?): T {
-        if (data == null) throw BackupException("The backup is incomplete.")
+        if (data == null) throw BackupException(R.string.backup_err_incomplete)
         return try {
             json.decodeFromString(s, data.toString(Charsets.UTF_8))
         } catch (e: Exception) {
-            throw BackupException("The backup contains invalid data.")
+            throw BackupException(R.string.backup_err_invalid)
         }
     }
 }

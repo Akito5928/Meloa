@@ -1,5 +1,7 @@
 package app.meloa.player.ui.components
 
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -58,11 +60,11 @@ fun AddToPlaylistDialog(track: Track, onDismiss: () -> Unit) {
     var creating by remember { mutableStateOf(false) }
 
     if (creating) {
-        SimpleTextDialog("New playlist", onDismiss = { creating = false }) { name ->
+        SimpleTextDialog(stringResource(R.string.playlist_new), onDismiss = { creating = false }) { name ->
             scope.launch {
                 val id = container.playlistRepository.create(name)
                 container.playlistRepository.addTracks(id, listOf(track.id))
-                Toast.makeText(context, "Added to $name", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.playlist_added_to, name), Toast.LENGTH_SHORT).show()
                 onDismiss()
             }
         }
@@ -70,17 +72,17 @@ fun AddToPlaylistDialog(track: Track, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to playlist") },
+        title = { Text(stringResource(R.string.menu_add_to_playlist)) },
         text = {
             LazyColumn {
-                item { TextButton(onClick = { creating = true }) { Text("+ New playlist") } }
+                item { TextButton(onClick = { creating = true }) { Text(stringResource(R.string.playlist_new_plus)) } }
                 items(playlists.filter { it.type == PlaylistType.NORMAL }) { p ->
                     TextButton(
                         onClick = {
                             scope.launch {
                                 val added = container.playlistRepository.addTracks(p.id, listOf(track.id))
                                 Toast.makeText(
-                                    context, if (added > 0) "Added to ${p.name}" else "Already in ${p.name}", Toast.LENGTH_SHORT,
+                                    context, context.getString(if (added > 0) R.string.playlist_added_to else R.string.playlist_already_in, p.name), Toast.LENGTH_SHORT,
                                 ).show()
                                 onDismiss()
                             }
@@ -90,7 +92,7 @@ fun AddToPlaylistDialog(track: Track, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
     )
 }
 
@@ -132,19 +134,19 @@ fun TrackRow(
             )
         }
         if (isCurrent) {
-            Icon(Icons.Filled.GraphicEq, contentDescription = "Now playing", tint = MeloaColors.Cyan, modifier = Modifier.padding(end = 4.dp))
+            Icon(Icons.Filled.GraphicEq, contentDescription = stringResource(R.string.now_playing), tint = MeloaColors.Cyan, modifier = Modifier.padding(end = 4.dp))
         }
         Text(formatDuration(track.durationMs), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options for ${track.displayTitle}") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options_for, track.displayTitle)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Play next") }, onClick = { menu = false; actions.playNext(track) })
-                DropdownMenuItem(text = { Text("Add to queue") }, onClick = { menu = false; actions.addToQueue(track) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.menu_play_next)) }, onClick = { menu = false; actions.playNext(track) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.menu_add_to_queue)) }, onClick = { menu = false; actions.addToQueue(track) })
                 DropdownMenuItem(
-                    text = { Text(if (track.isFavorite) "Remove from favorites" else "Add to favorites") },
+                    text = { Text(stringResource(if (track.isFavorite) R.string.menu_remove_favorite else R.string.menu_add_favorite)) },
                     onClick = { menu = false; actions.toggleFavorite(track) },
                 )
-                DropdownMenuItem(text = { Text("Add to playlist") }, onClick = { menu = false; actions.playlistDialogTrack = track })
+                DropdownMenuItem(text = { Text(stringResource(R.string.menu_add_to_playlist)) }, onClick = { menu = false; actions.playlistDialogTrack = track })
                 extraMenu.forEach { item -> DropdownMenuItem(text = { Text(item.label) }, onClick = { menu = false; item.onClick() }) }
             }
         }
@@ -168,7 +170,7 @@ fun LazyListScope.trackItems(
 @Composable
 fun PlayShuffleRow(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(horizontal = MeloaSpacing.M, vertical = MeloaSpacing.S), horizontalArrangement = Arrangement.spacedBy(MeloaSpacing.S)) {
-        Button(onClick = onPlay, modifier = Modifier.weight(1f)) { Text("Play") }
-        OutlinedButton(onClick = onShuffle, modifier = Modifier.weight(1f)) { Text("Shuffle") }
+        Button(onClick = onPlay, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_play)) }
+        OutlinedButton(onClick = onShuffle, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_shuffle)) }
     }
 }

@@ -9,7 +9,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      # true only when the owner has registered the signing secrets (see docs/RELEASE.md)
+      HAS_SIGNING: ${{ secrets.MELOA_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -23,22 +26,56 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Unit tests and debug APK
-        run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug
-
-      - name: Verify no INTERNET permission in merged manifest
+      - name: Prepare release signing key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.MELOA_KEYSTORE_BASE64 }}
         run: |
-          MANIFEST=$(find app/build -path "*merged_manifest*" -name AndroidManifest.xml | head -n 1)
-          echo "Checking $MANIFEST"
-          if grep -q "android.permission.INTERNET" "$MANIFEST"; then
-            echo "::error::INTERNET permission found. Meloa must stay fully offline."
-            exit 1
-          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/meloa-release.jks"
+          echo "MELOA_KEYSTORE_FILE=$RUNNER_TEMP/meloa-release.jks" >> "$GITHUB_ENV"
+
+      - name: Unit tests, Debug APK and Release APK
+        env:
+          MELOA_KEYSTORE_PASSWORD: ${{ secrets.MELOA_KEYSTORE_PASSWORD }}
+          MELOA_KEY_ALIAS: ${{ secrets.MELOA_KEY_ALIAS }}
+          MELOA_KEY_PASSWORD: ${{ secrets.MELOA_KEY_PASSWORD }}
+        run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease
+
+      - name: Verify no INTERNET permission (Debug and Release merged manifests)
+        run: |
+          status=0
+          for variant in debug release; do
+            MANIFEST=$(find app/build -path "*merged_manifest*" -path "*${variant}*" -name AndroidManifest.xml | head -n 1)
+            if [ -z "$MANIFEST" ]; then
+              echo "::error::Merged ${variant} manifest not found"; status=1; continue
+            fi
+            echo "Checking $MANIFEST"
+            if grep -q "android.permission.INTERNET" "$MANIFEST"; then
+              echo "::error::INTERNET permission found in ${variant}. Meloa must stay fully offline."; status=1
+            fi
+          done
+          exit $status
+
+      - name: Verify Release APK signature
+        if: env.HAS_SIGNING == 'true'
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Note about unsigned Release
+        if: env.HAS_SIGNING != 'true'
+        run: echo "::notice::Signing secrets are not configured; the Release APK was built but is unsigned and is NOT uploaded. See docs/RELEASE.md."
 
       - uses: actions/upload-artifact@v4
         with:
           name: meloa-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_SIGNING == 'true'
+        with:
+          name: meloa-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
 
       - uses: actions/upload-artifact@v4
         if: always()

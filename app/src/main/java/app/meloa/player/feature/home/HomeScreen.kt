@@ -1,5 +1,8 @@
 package app.meloa.player.feature.home
 
+import app.meloa.player.ui.components.songCountText
+import app.meloa.player.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,16 +34,16 @@ fun HomeScreen(onOpenDetail: (DetailKind, String) -> Unit, modifier: Modifier = 
     val playback by container.playback.state.collectAsState()
 
     Column(modifier.fillMaxSize()) {
-        ScreenHeader(title = "Meloa", subtitle = "YOUR MUSIC. YOUR WAY.")
+        ScreenHeader(title = stringResource(R.string.app_name), subtitle = stringResource(R.string.tagline))
         when {
             !state.loaded -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.padding(MeloaSpacing.L)) }
-            state.libraryEmpty -> EmptyState("No music found", "Add audio files to your device, then scan again.") {
-                Button(onClick = vm::rescan) { Text("Scan music") }
+            state.libraryEmpty -> EmptyState(stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_msg)) {
+                Button(onClick = vm::rescan) { Text(stringResource(R.string.home_scan_music)) }
             }
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MeloaSpacing.L)) {
                 items(state.sections, key = { it.section.name }) { s ->
                     SectionTitle(
-                        s.section.label,
+                        stringResource(s.section.labelRes),
                         onSeeAll = seeAllFor(s.section)?.let { (kind, key) -> { onOpenDetail(kind, key) } },
                     )
                     if (s.section == HomeSection.PLAYLISTS) {
@@ -86,7 +89,7 @@ private fun PlaylistCard(p: PlaylistSummary, onClick: () -> Unit) {
         Column(Modifier.padding(MeloaSpacing.M)) {
             Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(MeloaSpacing.XS))
-            Text("${p.trackCount} songs", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(songCountText(p.trackCount), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
