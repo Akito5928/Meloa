@@ -45,3 +45,10 @@ Debug → Release のデータ移行は行いません(初回のRelease導入は
 
 ## 4. 公開前チェック
 `docs/DEVICE_TEST_CHECKLIST.md` の実機テストを完了し、結果を記録してから、オーナーがレビューしてタグ(`v1.0.0`)を作成します。タグ作成・公開はオーナーの判断です。
+
+## 5. v1.1.0 リリース(v1.0.0からの更新)
+- **署名キーは再生成しない**。`create-signing-key.yml` は実行しないこと。Secrets(`MELOA_KEYSTORE_BASE64` ほか3つ)はそのまま使います。
+- `versionName = 1.1.0` / `versionCode = 2`(`app/build.gradle.kts`)。
+- 初回のCI実行では、FFmpegのビルドが入るため時間がかかります(キャッシュ後は短縮)。`ffmpeg-android-libs` Artifactと、`room-schemas` Artifact(`app/schemas/` に入れてコミットしておくと、将来のRoom Migrationに使えます)を保存してください。
+- 更新確認: v1.0.0(Release)を入れた端末に `app-release.apk` を上書きインストールし、データが残ることを確認(`docs/DEVICE_TEST_CHECKLIST.md` の F6)。
+- FFmpegの静的ライブラリ・ビルドスクリプト・JNIソースの保管方針は `docs/FFMPEG.md` の「ライセンス」を参照。

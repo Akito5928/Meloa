@@ -11,3 +11,7 @@ app/build/
 *.jks
 *.keystore
 keystore.properties
+
+# FFmpeg native build output (produced by scripts/build_ffmpeg_android.sh)
+/ffmpeg-android/
+.cxx/

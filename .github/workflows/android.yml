@@ -6,10 +6,15 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  NDK_VERSION: "27.2.12479018"
+  CMAKE_VERSION: "3.22.1"
+  BUILD_TOOLS_VERSION: "35.0.0"
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       # true only when the owner has registered the signing secrets (see docs/RELEASE.md)
       HAS_SIGNING: ${{ secrets.MELOA_KEYSTORE_BASE64 != '' }}
@@ -20,6 +25,34 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Install NDK, CMake and build-tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}" "build-tools;${BUILD_TOOLS_VERSION}" > /dev/null
+          echo "NDK_ROOT=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      # FFmpeg is built from a pinned source commit (LGPL, arm64-v8a) and cached by script + NDK version.
+      - name: Cache FFmpeg libraries
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg-android
+          key: ffmpeg-${{ hashFiles('scripts/build_ffmpeg_android.sh') }}-ndk${{ env.NDK_VERSION }}
+
+      - name: Build FFmpeg for Android
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: scripts/build_ffmpeg_android.sh "$NDK_ROOT" "$GITHUB_WORKSPACE/ffmpeg-android"
+
+      - name: FFmpeg build info
+        run: cat ffmpeg-android/BUILD_INFO.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-android-libs
+          path: ffmpeg-android/
+          retention-days: 30
 
       # Gradle is provisioned by the action, so no wrapper jar needs to be committed.
       - uses: gradle/actions/setup-gradle@v4
@@ -39,7 +72,7 @@ jobs:
           MELOA_KEYSTORE_PASSWORD: ${{ secrets.MELOA_KEYSTORE_PASSWORD }}
           MELOA_KEY_ALIAS: ${{ secrets.MELOA_KEY_ALIAS }}
           MELOA_KEY_PASSWORD: ${{ secrets.MELOA_KEY_PASSWORD }}
-        run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease
+        run: gradle --no-daemon --stacktrace -Pmeloa.requireFfmpeg=true testDebugUnitTest assembleDebug assembleRelease
 
       - name: Verify no INTERNET permission (Debug and Release merged manifests)
         run: |
@@ -56,10 +89,48 @@ jobs:
           done
           exit $status
 
+      - name: Verify native libraries (ABI, 16 KB page size) and record APK sizes
+        run: |
+          set -euo pipefail
+          READELF=$(ls "$NDK_ROOT"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf)
+          ZIPALIGN="$ANDROID_HOME/build-tools/${BUILD_TOOLS_VERSION}/zipalign"
+          {
+            echo "### APK sizes and native library checks"
+            echo ""
+            echo "| APK | Size (bytes) |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            echo "== $apk"
+            echo "| $(basename "$apk") | $(stat -c %s "$apk") |" >> "$GITHUB_STEP_SUMMARY"
+            LIBS=$(unzip -Z1 "$apk" 'lib/*' || true)
+            echo "$LIBS"
+            if ! echo "$LIBS" | grep -qx 'lib/arm64-v8a/libmeloaffmpeg.so'; then
+              echo "::error::libmeloaffmpeg.so (arm64-v8a) missing in $apk"; status=1
+            fi
+            if echo "$LIBS" | grep -v '^lib/arm64-v8a/' | grep -q '\.so$'; then
+              echo "::error::Unexpected non-arm64 native libraries in $apk"; status=1
+            fi
+            # 16 KB: ELF LOAD segments must be aligned to >= 0x4000, and uncompressed .so must be 16 KB aligned in the APK.
+            tmp=$(mktemp -d); unzip -q -o "$apk" 'lib/arm64-v8a/*.so' -d "$tmp"
+            for so in "$tmp"/lib/arm64-v8a/*.so; do
+              aligns=$("$READELF" -lW "$so" | awk '$1=="LOAD"{print $NF}')
+              echo "$(basename "$so") LOAD align: $(echo $aligns)"
+              for a in $aligns; do
+                if [ $((a)) -lt 16384 ]; then echo "::error::$(basename "$so") has LOAD alignment $a (< 0x4000)"; status=1; fi
+              done
+            done
+            if ! "$ZIPALIGN" -c -P 16 -v 4 "$apk" > /dev/null; then
+              echo "::error::$apk is not 16 KB page aligned (zipalign -P 16)"; status=1
+            fi
+          done
+          exit $status
+
       - name: Verify Release APK signature
         if: env.HAS_SIGNING == 'true'
         run: |
-          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          APKSIGNER="$ANDROID_HOME/build-tools/${BUILD_TOOLS_VERSION}/apksigner"
           "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Note about unsigned Release
@@ -76,6 +147,13 @@ jobs:
         with:
           name: meloa-release-apk
           path: app/build/outputs/apk/release/app-release.apk
+
+      # Commit these once so future Room migrations can be written and tested against them.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: app/schemas/
+          if-no-files-found: warn
 
       - uses: actions/upload-artifact@v4
         if: always()

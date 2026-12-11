@@ -8,6 +8,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import app.meloa.player.core.util.AppLog
+import app.meloa.player.playback.extractor.MeloaExtractorsFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import app.meloa.player.AppContainer
@@ -54,7 +57,11 @@ class PlaybackService : MediaSessionService() {
         UnknownLabels.update(this)
         container = (application as MeloaApplication).container
 
-        val player = ExoPlayer.Builder(this)
+        val player = ExoPlayer.Builder(
+            this,
+            MeloaRenderersFactory(this),
+            DefaultMediaSourceFactory(this, MeloaExtractorsFactory()),
+        )
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -178,6 +185,14 @@ class PlaybackService : MediaSessionService() {
         /** One broken file must never take down the service: skip it, but stop if everything fails. */
         override fun onPlayerError(error: PlaybackException) {
             val p = container.servicePlayer ?: return
+            // Keep enough detail in the on-device log to diagnose decoder / file problems.
+            val item = p.currentMediaItem
+            AppLog.w(
+                "Playback error ${error.errorCodeName} (${error.errorCode}) id=${item?.mediaId} " +
+                    "mime=${p.currentTracks.groups.firstOrNull()?.getTrackFormat(0)?.sampleMimeType} " +
+                    "ffmpeg=${FfmpegSupport.isAvailable}",
+                error,
+            )
             consecutiveErrors++
             if (p.hasNextMediaItem() && consecutiveErrors < p.mediaItemCount.coerceAtLeast(1)) {
                 p.seekToNextMediaItem()

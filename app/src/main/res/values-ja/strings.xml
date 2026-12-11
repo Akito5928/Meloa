@@ -207,6 +207,10 @@
     <string name="msg_unsupported_format">この形式のファイルはこの端末で再生できません。</string>
     <string name="msg_playback_error">再生エラーです。スキップします。</string>
     <string name="msg_connect_failed">プレーヤーサービスに接続できませんでした。</string>
+    <string name="msg_ffmpeg_unavailable">この形式の再生にはFFmpegデコーダーが必要ですが、この端末では利用できません。スキップします。</string>
+    <string name="settings_about_ffmpeg">FFmpegデコーダー: %1$s</string>
+    <string name="settings_about_ffmpeg_missing">FFmpegデコーダー: 利用不可(WMAなど一部の形式は再生できません)</string>
+    <string name="settings_formats_summary">WMA(Standard / Pro / Lossless)とAIFFにも対応</string>
     <string name="nav_home">ホーム</string>
     <string name="nav_library">ライブラリ</string>
     <string name="nav_search">検索</string>

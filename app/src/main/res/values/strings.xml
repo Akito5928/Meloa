@@ -207,6 +207,10 @@
     <string name="msg_unsupported_format">This file format isn\'t supported on this device.</string>
     <string name="msg_playback_error">Playback error. Skipping.</string>
     <string name="msg_connect_failed">Could not connect to the player service.</string>
+    <string name="msg_ffmpeg_unavailable">This format needs the FFmpeg decoder, which isn\'t available on this device. Skipping.</string>
+    <string name="settings_about_ffmpeg">FFmpeg decoder: %1$s</string>
+    <string name="settings_about_ffmpeg_missing">FFmpeg decoder: not available (WMA and some other formats cannot be played)</string>
+    <string name="settings_formats_summary">Also plays WMA (Standard / Pro / Lossless) and AIFF</string>
     <string name="nav_home">Home</string>
     <string name="nav_library">Library</string>
     <string name="nav_search">Search</string>

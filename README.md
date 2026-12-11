@@ -27,3 +27,19 @@
 - 実機テスト: [`docs/DEVICE_TEST_CHECKLIST.md`](docs/DEVICE_TEST_CHECKLIST.md)
 - 変更履歴: [`CHANGELOG.md`](CHANGELOG.md) / リリースノート: [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
 - 言語: システム既定 / 日本語 / English(設定 → 一般 → 言語)
+
+## 対応音声形式(v1.1.0)
+「検証済み」は実機で確認できた形式です。現時点では実機での確認は**未実施**のため、すべて「未検証」です(自動テストで確認できた範囲は右欄)。
+
+| 形式 | 再生経路 | 状態 | 自動テストで確認済みの範囲 |
+|---|---|---|---|
+| MP3 / FLAC / WAV / AAC / M4A / OGG / OPUS | Media3標準 | v1.0から継続(実機の再確認待ち) | — |
+| WMA Standard(v1 / v2) | 自作ASF解析 + FFmpeg | 未検証(実機) | 実ファイルのコンテナ解析がFFmpeg本家と一致、同じパケットが同じ音声にデコードされる |
+| WMA Professional / Lossless | 自作ASF解析 + FFmpeg | 未検証(実機・テストファイルなし) | 同一のASF解析経路を使用(ファイル自体は未テスト) |
+| AIFF / AIFF-C(PCM) | 自作解析 + 標準再生 | 未検証(実機) | ヘッダー解析・PCM変換 |
+| ALAC(.m4a) | Media3標準Mp4 + FFmpeg | 未検証(実機) | — |
+| APE(3.98+) | 自作解析 + FFmpeg | 未検証(実機・テストファイルなし) | ヘッダー/フレーム表の解析(手作りヘッダー) |
+| AC-3 / E-AC-3 / DTS | Media3標準 + FFmpegフォールバック | 対応予定(未検証) | — |
+| WavPack ほか | — | 対応予定 | — |
+
+詳細・制限・ライセンスは [`docs/FFMPEG.md`](docs/FFMPEG.md)。

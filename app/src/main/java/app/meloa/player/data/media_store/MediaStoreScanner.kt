@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.os.Build
 import android.provider.MediaStore
+import app.meloa.player.core.util.SupportedFormats
 
 data class ScannedTrack(
     val mediaStoreId: Long,
@@ -57,8 +58,11 @@ class MediaStoreScanner(private val context: Context) {
             append(" AND ${MediaStore.Audio.Media.IS_RINGTONE} = 0")
             append(" AND ${MediaStore.Audio.Media.IS_NOTIFICATION} = 0")
             append(" AND ${MediaStore.Audio.Media.IS_ALARM} = 0")
-            append(" AND ${MediaStore.Audio.Media.DURATION} > 0")
             append(" AND ${MediaStore.Audio.Media.SIZE} > 0")
+            // Android often cannot read the duration of WMA / AIFF files (it reports 0), but Meloa can play them
+            // and reads the duration itself, so those extensions are kept even when DURATION is 0.
+            append(" AND (${MediaStore.Audio.Media.DURATION} > 0 OR ")
+            append("(${SupportedFormats.probedExtensionsSqlClause(MediaStore.Audio.Media.DISPLAY_NAME)}))")
         }
 
         val result = ArrayList<ScannedTrack>()

@@ -79,9 +79,13 @@ class PlaybackConnection(
                 when (error.errorCode) {
                     PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
                     PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> R.string.msg_file_not_found
+                    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ->
+                        if (!FfmpegSupport.isAvailable) R.string.msg_ffmpeg_unavailable else R.string.msg_unsupported_format
                     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
                     PlaybackException.ERROR_CODE_DECODING_FAILED,
-                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> R.string.msg_unsupported_format
+                    PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> R.string.msg_unsupported_format
                     else -> R.string.msg_playback_error
                 },
             )

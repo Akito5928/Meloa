@@ -6,6 +6,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// FFmpeg native libraries are produced by scripts/build_ffmpeg_android.sh (GitHub Actions does this).
+// Without them the app still builds; FFmpeg-based formats (WMA etc.) are then reported as unavailable at runtime.
+val ffmpegAbiDir = rootProject.file("ffmpeg-android/arm64-v8a")
+val hasFfmpeg = ffmpegAbiDir.resolve("lib/libavcodec.a").exists()
+if (project.hasProperty("meloa.requireFfmpeg") && !hasFfmpeg) {
+    throw GradleException("FFmpeg libraries not found in $ffmpegAbiDir. Run scripts/build_ffmpeg_android.sh first.")
+}
+
 android {
     namespace = "app.meloa.player"
     compileSdk = 35
@@ -14,8 +22,25 @@ android {
         applicationId = "app.meloa.player"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    if (hasFfmpeg) {
+        ndkVersion = "27.2.12479018"
+        defaultConfig {
+            // The FFmpeg decoders are built for ARM64 only (target devices). Other ABIs run without them.
+            ndk { abiFilters += "arm64-v8a" }
+            externalNativeBuild {
+                cmake { arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON") }
+            }
+        }
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
     }
 
     // Release signing comes from environment variables only (GitHub Actions Secrets).

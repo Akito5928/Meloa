@@ -23,6 +23,7 @@ import app.meloa.player.R
 import app.meloa.player.core.locale.AppLanguage
 import app.meloa.player.core.locale.LanguageMode
 import app.meloa.player.feature.player.SleepTimerDialog
+import app.meloa.player.playback.FfmpegSupport
 import app.meloa.player.ui.components.ConfirmDialog
 import app.meloa.player.ui.components.ScreenHeader
 import app.meloa.player.ui.components.asString
@@ -75,6 +76,13 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenHomeCustomize: () -> Unit,
             Item(stringResource(R.string.settings_language), languageLabel(currentLanguage)) { showLanguage = true }
             Item(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), stringResource(R.string.settings_about_offline), null)
             Item(stringResource(R.string.settings_about_readonly), null, null)
+            val ffmpegVersion = FfmpegSupport.version
+            Item(
+                if (ffmpegVersion != null) stringResource(R.string.settings_about_ffmpeg, ffmpegVersion)
+                else stringResource(R.string.settings_about_ffmpeg_missing),
+                if (ffmpegVersion != null) stringResource(R.string.settings_formats_summary) else null,
+                null,
+            )
         }
         Group(stringResource(R.string.settings_group_library)) {
             val summary = if (settings.lastScanAt > 0) {

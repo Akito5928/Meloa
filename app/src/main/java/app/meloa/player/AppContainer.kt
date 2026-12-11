@@ -5,6 +5,7 @@ import androidx.media3.common.Player
 import androidx.room.Room
 import app.meloa.player.core.util.ArtworkLoader
 import app.meloa.player.data.local.MeloaDatabase
+import app.meloa.player.data.media_store.ContainerProbe
 import app.meloa.player.data.media_store.MediaStoreScanner
 import app.meloa.player.data.repository.BackupRepository
 import app.meloa.player.data.repository.LyricsRepository
@@ -28,7 +29,7 @@ class AppContainer(app: Application) {
 
     val settingsRepository = SettingsRepository(app)
     val artworkLoader = ArtworkLoader(app)
-    val trackRepository = TrackRepository(app, database, MediaStoreScanner(app), settingsRepository, appScope)
+    val trackRepository = TrackRepository(app, database, MediaStoreScanner(app), ContainerProbe(app), settingsRepository, appScope)
     val playlistRepository = PlaylistRepository(database, trackRepository)
     val playbackStateRepository = PlaybackStateRepository(database, trackRepository)
     val lyricsRepository = LyricsRepository(app, settingsRepository)

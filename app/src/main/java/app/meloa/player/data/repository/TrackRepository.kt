@@ -1,6 +1,7 @@
 package app.meloa.player.data.repository
 
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.room.withTransaction
@@ -11,6 +12,8 @@ import app.meloa.player.data.local.MeloaDatabase
 import app.meloa.player.data.local.PlayHistoryEntity
 import app.meloa.player.data.local.TrackEntity
 import app.meloa.player.data.local.toModel
+import app.meloa.player.core.util.SupportedFormats
+import app.meloa.player.data.media_store.ContainerProbe
 import app.meloa.player.data.media_store.MediaStoreScanner
 import app.meloa.player.data.media_store.ScannedTrack
 import app.meloa.player.permissions.AudioPermission
@@ -43,6 +46,7 @@ class TrackRepository(
     private val context: Context,
     private val db: MeloaDatabase,
     private val scanner: MediaStoreScanner,
+    private val probe: ContainerProbe,
     private val settings: SettingsRepository,
     private val scope: CoroutineScope,
 ) {
@@ -112,10 +116,10 @@ class TrackRepository(
     private fun rematchKey(name: String, size: Long, duration: Long) = "$name|$size|$duration"
 
     private suspend fun syncOnce(): SyncResult {
-        val scanned = scanner.query()
         val now = System.currentTimeMillis()
         val existing = dao.getAll()
         val byMediaStoreId = existing.associateBy { it.mediaStoreId }
+        val scanned = scanner.query().map { enrich(it, byMediaStoreId[it.mediaStoreId]) }
         val scannedIds = HashSet<Long>(scanned.size * 2)
         scanned.forEach { scannedIds += it.mediaStoreId }
 
@@ -151,6 +155,34 @@ class TrackRepository(
             inserts.chunked(500).forEach { dao.insertAll(it) }
         }
         return SyncResult(inserts.size, updates.size, deleteIds.size)
+    }
+
+    /**
+     * WMA / AIFF files: Android's scanner usually has no duration or tags for them. For new or changed files
+     * Meloa reads the container header itself; for unchanged files the previously stored values are reused,
+     * so a rescan does not re-read every file.
+     */
+    private fun enrich(s: ScannedTrack, existing: TrackEntity?): ScannedTrack {
+        if (!SupportedFormats.needsContainerProbe(s.displayName)) return s
+        if (existing != null && existing.sizeBytes == s.sizeBytes && existing.dateModified == s.dateModified) {
+            return s.copy(
+                durationMs = if (existing.durationMs > 0) existing.durationMs else s.durationMs,
+                title = existing.title, artist = existing.artist, album = existing.album,
+                albumArtist = existing.albumArtist, genre = existing.genre,
+                trackNumber = existing.trackNumber, discNumber = existing.discNumber,
+            )
+        }
+        val info = probe.probe(s.displayName, Uri.parse(s.contentUri)) ?: return s
+        val hasMediaStoreTags = !s.artist.isNullOrBlank() || !s.album.isNullOrBlank()
+        return s.copy(
+            durationMs = if (s.durationMs > 0) s.durationMs else info.durationMs ?: 0L,
+            title = if (hasMediaStoreTags) s.title else info.title ?: s.title,
+            artist = s.artist ?: info.artist,
+            album = s.album ?: info.album,
+            albumArtist = s.albumArtist ?: info.albumArtist,
+            genre = s.genre ?: info.genre,
+            trackNumber = if (s.trackNumber > 0) s.trackNumber else info.trackNumber ?: 0,
+        )
     }
 
     private fun ScannedTrack.toEntity(
