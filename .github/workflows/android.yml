@@ -43,7 +43,7 @@ jobs:
 
       - name: Build FFmpeg for Android
         if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
-        run: scripts/build_ffmpeg_android.sh "$NDK_ROOT" "$GITHUB_WORKSPACE/ffmpeg-android"
+        run: bash scripts/build_ffmpeg_android.sh "$NDK_ROOT" "$GITHUB_WORKSPACE/ffmpeg-android"
 
       - name: FFmpeg build info
         run: cat ffmpeg-android/BUILD_INFO.txt
