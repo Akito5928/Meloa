@@ -1,32 +1,40 @@
-# Meloa — Development Documentation
+# Meloa — Documentation
 
-**YOUR MUSIC. YOUR WAY.** / Android向け完全オフライン・ローカル音楽プレイヤー / v1.0開発仕様
+**YOUR MUSIC. YOUR WAY.**
 
-## 文書一覧
-- `SPECIFICATION.md` — 製品要件・機能要件・v1.0範囲
-- `ARCHITECTURE.md` — 技術構成・責務・権限・ライフサイクル
-- `UI_DESIGN.md` — 画面構成・操作・デザイン
-- `PLAYBACK.md` — Media3・バックグラウンド再生・通知・ロック画面
-- `DATABASE.md` — Room・DataStore・バックアップ形式
-- `LIBRARY.md` — MediaStore・権限・検索・アートワーク
-- `TEST_PLAN.md` — 自動テスト・実機テスト・受け入れ基準
-- `ROADMAP.md` — 開発フェーズと完了条件
-- `CLAUDE_BRIEF.md` — Claude向け実装指示
+This directory contains product specifications, implementation references, test plans and release procedures for Meloa. The original product specification describes the Android v1.0 scope; the current Android implementation milestone is v1.1.0.
 
-## プロダクト原則
-1. 通常動作でネットワーク通信をしない。
-2. 元の音楽ファイルを変更・削除・移動しない。
-3. UIを閉じても再生を継続し、通知・ロック画面・Bluetoothから操作できる。
-4. プレイリストと設定をエクスポート／インポートできる。
-5. v1.0では追加機能よりコア機能の安定性を優先する。
+## Document index
 
-## 基本決定
-- Android 10（API 29）以上を最低対応目標とし、`minSdk=29`を基本案とする。`targetSdk`はリリース時点の要件に合わせて決定する。
-- Kotlin / Jetpack Compose / Media3 / MVVM / Room / DataStore。
-- 初期は単一`:app`モジュール。
-- Private GitHub repository、GitHub ActionsでAPKビルド。
-- アプリに不要な`INTERNET`権限を付けない方針。
-- バックアップZIPはMeloa管理データのみ。音楽ファイル本体は含めない。
-- 最初の実機検証対象：Samsung Galaxy A25 5G / Android 16。
+| Document | Purpose |
+|---|---|
+| [SPECIFICATION.md](SPECIFICATION.md) | Original product requirements and Android v1.0 scope |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Android technical architecture and component responsibilities |
+| [UI_DESIGN.md](UI_DESIGN.md) | Screen structure, interactions and visual design |
+| [PLAYBACK.md](PLAYBACK.md) | Media3, background playback, notifications and lock-screen integration |
+| [DATABASE.md](DATABASE.md) | Room, DataStore and backup data model |
+| [LIBRARY.md](LIBRARY.md) | MediaStore, permissions, search and artwork |
+| [TEST_PLAN.md](TEST_PLAN.md) | Automated and device test strategy |
+| [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) | Hands-on Android device test checklist, including v1.1 audio formats |
+| [ROADMAP.md](ROADMAP.md) | Completed Android milestones and planned desktop direction |
+| [RELEASE.md](RELEASE.md) | Android signing, CI artifacts, update and release procedure |
+| [FFMPEG.md](FFMPEG.md) | FFmpeg integration, reproducible build and licensing notes |
+| [RELEASE_NOTES_v1.1.0.md](RELEASE_NOTES_v1.1.0.md) | Android v1.1.0 release notes |
+| [CLAUDE_BRIEF.md](CLAUDE_BRIEF.md) | Implementation handoff notes |
 
-仕様に明記されたユーザー選択は確定要件。OSや端末依存の事項は実装時に公式資料と実機で検証する。
+## Product principles
+
+1. Normal operation must not use network access.
+2. Original music files are read-only; Meloa does not edit, move or delete them.
+3. Playback continues when the UI closes and remains controllable through supported system surfaces.
+4. Playlists and settings can be exported and imported.
+5. Stability and data safety take priority over adding features.
+
+## Current platform status
+
+- **Android:** v1.1.0 implementation and CI milestone completed; owner reports the app is usable on the primary test device (Galaxy A25 5G / Android 16).
+- **Windows desktop:** planned; implementation has not started.
+- **Linux desktop:** planned after Windows; current user testing environment is WSL, not a native Linux desktop.
+- **macOS:** not currently planned for the initial desktop milestone.
+
+The Android documents are not desktop implementation specifications. Desktop architecture and platform-specific requirements must be designed before desktop coding begins.
