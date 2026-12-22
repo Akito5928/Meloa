@@ -1,45 +1,85 @@
 # Meloa
 
-**YOUR MUSIC. YOUR WAY.** — Android向け完全オフライン・ローカル音楽プレイヤー(v1.0.0)。
+**YOUR MUSIC. YOUR WAY.** — Android向け完全オフライン・ローカル音楽プレイヤー。
 
-- 仕様・設計: [`docs/`](docs/README.md)
-- ブランド素材: `docs/branding/`
-- ビルド: GitHub Actions(`Android CI`)。成功したRunのArtifactsから `meloa-debug-apk` を取得
-- 方針: `INTERNET`権限なし / 音楽ファイルは読み取り専用(編集・移動・削除しない)
+<details>
+<summary>Project status</summary>
 
-## 実装済み(ROADMAP Phase 0〜7)
-- ライブラリ: MediaStoreスキャン(差分同期・世代チェック)、Room、曲/アルバム/アーティスト/フォルダ/ジャンル、並び替え(日本語Collator)、ひらがな⇔カタカナ・全半角対応の検索
-- 再生: Media3 ExoPlayer + MediaSessionService、通知/ロック画面/Bluetooth操作、ミニ/フルプレイヤー、キュー(次に再生/末尾追加/並べ替え/削除)、シャッフル/リピート、再生位置・キューの復元、壊れたファイルのスキップ
-- プレイリスト(通常/スマート)、お気に入り、再生回数・履歴、ホームのカスタマイズ
-- 歌詞: .lrc(MediaStore経由/ユーザー指定フォルダ)と埋め込み歌詞(MP3/FLAC/M4A)、同期表示
-- スリープタイマー、イコライザー(システムEqualizer)
-- バックアップ/リストア(ZIP: プレイリスト・お気に入り・再生回数・設定のみ)
+- Current Android version: **v1.1.0**
+- Platform: Android (Windows / Linux desktop editions are planned; not implemented yet)
+- Minimum Android version: Android 10 (API 29)
+- Primary device used for validation: Samsung Galaxy A25 5G / Android 16
+- CI: GitHub Actions — Android build, unit tests, FFmpeg native build, APK checks and release signing verification
 
-## 既知の制限
-- キュー/プレイリストの並べ替えはドラッグではなく上下ボタン
-- フォルダ内のcover.jpg等はOSのサムネイル機構に依存(追加権限なし)
-- Android 13+では、ユーザーが選んだ歌詞フォルダ以外の.lrcはMediaStoreから見えない場合がある
-- Ogg/Opusの埋め込み歌詞は未対応(.lrcは利用可)
-- 実機確認(Galaxy A25 5G / Android 16)は未実施
+</details>
 
-## リリース
-- 手順(署名キー・ビルド・更新): [`docs/RELEASE.md`](docs/RELEASE.md)
-- 実機テスト: [`docs/DEVICE_TEST_CHECKLIST.md`](docs/DEVICE_TEST_CHECKLIST.md)
-- 変更履歴: [`CHANGELOG.md`](CHANGELOG.md) / リリースノート: [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
-- 言語: システム既定 / 日本語 / English(設定 → 一般 → 言語)
+## Features
 
-## 対応音声形式(v1.1.0)
-「検証済み」は実機で確認できた形式です。現時点では実機での確認は**未実施**のため、すべて「未検証」です(自動テストで確認できた範囲は右欄)。
+- **Local library:** MediaStore scanning, Room database, songs / albums / artists / folders / genres, sorting and Japanese-aware search.
+- **Playback:** Media3 ExoPlayer, background playback, MediaSession, notifications, lock-screen and Bluetooth controls, queue management, shuffle / repeat and playback-state restoration.
+- **Library management:** Normal and smart playlists, favorites, play counts, history and home-screen customization.
+- **Lyrics and audio:** Embedded lyrics, synchronized LRC lyrics, system equalizer and sleep timer.
+- **Backup:** Export / import of Meloa-managed data (playlists, favorites, play counts and settings). Music files themselves are not included.
+- **Languages:** System default, Japanese and English.
+- **Additional formats (v1.1.0):** WMA, AIFF / AIFF-C (uncompressed PCM), APE, ALAC, AC-3, E-AC-3 and DTS decoding paths using the implementations described in [FFmpeg integration](docs/FFMPEG.md).
 
-| 形式 | 再生経路 | 状態 | 自動テストで確認済みの範囲 |
-|---|---|---|---|
-| MP3 / FLAC / WAV / AAC / M4A / OGG / OPUS | Media3標準 | v1.0から継続(実機の再確認待ち) | — |
-| WMA Standard(v1 / v2) | 自作ASF解析 + FFmpeg | 未検証(実機) | 実ファイルのコンテナ解析がFFmpeg本家と一致、同じパケットが同じ音声にデコードされる |
-| WMA Professional / Lossless | 自作ASF解析 + FFmpeg | 未検証(実機・テストファイルなし) | 同一のASF解析経路を使用(ファイル自体は未テスト) |
-| AIFF / AIFF-C(PCM) | 自作解析 + 標準再生 | 未検証(実機) | ヘッダー解析・PCM変換 |
-| ALAC(.m4a) | Media3標準Mp4 + FFmpeg | 未検証(実機) | — |
-| APE(3.98+) | 自作解析 + FFmpeg | 未検証(実機・テストファイルなし) | ヘッダー/フレーム表の解析(手作りヘッダー) |
-| AC-3 / E-AC-3 / DTS | Media3標準 + FFmpegフォールバック | 対応予定(未検証) | — |
-| WavPack ほか | — | 対応予定 | — |
+## Privacy and design principles
 
-詳細・制限・ライセンスは [`docs/FFMPEG.md`](docs/FFMPEG.md)。
+- No `INTERNET` permission; normal operation is fully offline.
+- No account, advertising, streaming or online metadata lookup.
+- Original music files are read-only: Meloa does not edit, move or delete them.
+- Backup archives contain Meloa-managed data only, not music files.
+
+## Audio format verification
+
+Implementation support and device-tested playback are different things. The table below intentionally does not label a format as device-verified until that exact format has been tested with a real file on a device.
+
+| Format | Playback path | Verification status |
+|---|---|---|
+| MP3 / FLAC / WAV / AAC / M4A / OGG / OPUS | Android / Media3 standard path | Existing support; per-format regression testing remains device-dependent |
+| WMA Standard (v1 / v2) | Custom ASF parser + FFmpeg | Automated parser/decoder fixtures; device test not recorded per format |
+| WMA Professional / Lossless | Custom ASF parser + FFmpeg | Implementation path present; representative real-file testing remains outstanding |
+| AIFF / AIFF-C (uncompressed PCM) | Custom parser + PCM conversion | Automated parser tests; device test not recorded per format |
+| ALAC (.m4a) | Media3 MP4 extractor + FFmpeg decoder | Device test not recorded per format |
+| APE (3.98+) | Custom parser + FFmpeg | Parser tests; representative real-file testing remains outstanding |
+| AC-3 / E-AC-3 / DTS | Media3 standard path + FFmpeg fallback | Device test not recorded per format |
+| WavPack and others | — | Not currently supported |
+
+See [FFmpeg integration and limitations](docs/FFMPEG.md) and the [device test checklist](docs/DEVICE_TEST_CHECKLIST.md).
+
+## Build and CI
+
+The repository's **Android CI** workflow builds FFmpeg for Android, runs unit tests, assembles Debug and Release APKs, checks the offline manifest and native library alignment, and verifies the Release APK signature when signing secrets are configured.
+
+- Run the workflow: GitHub Actions → **Android CI**
+- Artifacts: `meloa-debug-apk`, `meloa-release-apk` (when signing is configured), `ffmpeg-android-libs`, `room-schemas`, and `unit-test-reports`.
+- FFmpeg build requirements and LGPL distribution notes: [docs/FFMPEG.md](docs/FFMPEG.md).
+- Release signing and safe update procedure: [docs/RELEASE.md](docs/RELEASE.md).
+
+The project intentionally does not commit machine-local Gradle/Android SDK configuration, generated build output, or signing keys. CI provisions Gradle and the Android toolchain.
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [Product specification](docs/SPECIFICATION.md) (original v1.0 scope)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Development roadmap](docs/ROADMAP.md)
+- [Test plan](docs/TEST_PLAN.md)
+- [Device test checklist](docs/DEVICE_TEST_CHECKLIST.md)
+- [FFmpeg integration](docs/FFMPEG.md)
+- [Release procedure](docs/RELEASE.md)
+- [Changelog](CHANGELOG.md)
+- [v1.1.0 release notes](docs/RELEASE_NOTES_v1.1.0.md)
+
+## Known limitations
+
+- Queue and playlist reordering uses up/down controls rather than drag-and-drop.
+- Folder artwork such as `cover.jpg` depends on Android's thumbnail behavior.
+- On Android 13+, LRC files outside a user-selected lyrics folder may not be visible through MediaStore.
+- Embedded lyrics in Ogg / Opus are not supported; external LRC files can be used.
+- FFmpeg native libraries are currently built for `arm64-v8a` only. Other ABIs do not have the FFmpeg decoding path.
+- DRM-protected WMA and WMA Voice / Speech are not supported. See [FFmpeg limitations](docs/FFMPEG.md).
+
+## Project direction
+
+Android v1.1.0 is the current completed development milestone. The next planned product work is the desktop edition, starting with Windows, followed by Linux. Desktop implementation has not started; see [ROADMAP.md](docs/ROADMAP.md).
