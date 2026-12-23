@@ -1,32 +1,37 @@
-# Meloa — Development Documentation
+# Meloa — Documentation
 
-**YOUR MUSIC. YOUR WAY.** / Android向け完全オフライン・ローカル音楽プレイヤー / v1.0開発仕様
+**YOUR MUSIC. YOUR WAY.**
+
+このディレクトリには製品仕様、実装資料、テスト計画、リリース手順を格納しています。製品仕様書はAndroid v1.0の原仕様であり、現在のAndroid版はv1.1.0です。
 
 ## 文書一覧
-- `SPECIFICATION.md` — 製品要件・機能要件・v1.0範囲
-- `ARCHITECTURE.md` — 技術構成・責務・権限・ライフサイクル
-- `UI_DESIGN.md` — 画面構成・操作・デザイン
-- `PLAYBACK.md` — Media3・バックグラウンド再生・通知・ロック画面
-- `DATABASE.md` — Room・DataStore・バックアップ形式
-- `LIBRARY.md` — MediaStore・権限・検索・アートワーク
-- `TEST_PLAN.md` — 自動テスト・実機テスト・受け入れ基準
-- `ROADMAP.md` — 開発フェーズと完了条件
-- `CLAUDE_BRIEF.md` — Claude向け実装指示
+| 文書 | 内容 |
+|---|---|
+| [SPECIFICATION.md](SPECIFICATION.md) | 製品要件・Android v1.0の原仕様 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Android技術構成と責務 |
+| [UI_DESIGN.md](UI_DESIGN.md) | 画面構成・操作・デザイン |
+| [PLAYBACK.md](PLAYBACK.md) | Media3・バックグラウンド再生・通知 |
+| [DATABASE.md](DATABASE.md) | Room・DataStore・バックアップ |
+| [LIBRARY.md](LIBRARY.md) | MediaStore・権限・検索 |
+| [TEST_PLAN.md](TEST_PLAN.md) | 自動テストと実機テスト方針 |
+| [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) | Android実機テスト・v1.1形式別確認 |
+| [ROADMAP.md](ROADMAP.md) | Android完了状況とデスクトップ計画 |
+| [RELEASE.md](RELEASE.md) | Android署名・CI・更新・リリース手順 |
+| [FFMPEG.md](FFMPEG.md) | FFmpeg統合・再現可能なビルド・ライセンス |
+| [RELEASE_NOTES_v1.1.0.md](RELEASE_NOTES_v1.1.0.md) | Android v1.1.0リリースノート |
+| [CLAUDE_BRIEF.md](CLAUDE_BRIEF.md) | 実装引き継ぎ資料 |
 
 ## プロダクト原則
 1. 通常動作でネットワーク通信をしない。
 2. 元の音楽ファイルを変更・削除・移動しない。
 3. UIを閉じても再生を継続し、通知・ロック画面・Bluetoothから操作できる。
 4. プレイリストと設定をエクスポート／インポートできる。
-5. v1.0では追加機能よりコア機能の安定性を優先する。
+5. 安定性とデータ保護を新機能より優先する。
 
-## 基本決定
-- Android 10（API 29）以上を最低対応目標とし、`minSdk=29`を基本案とする。`targetSdk`はリリース時点の要件に合わせて決定する。
-- Kotlin / Jetpack Compose / Media3 / MVVM / Room / DataStore。
-- 初期は単一`:app`モジュール。
-- Private GitHub repository、GitHub ActionsでAPKビルド。
-- アプリに不要な`INTERNET`権限を付けない方針。
-- バックアップZIPはMeloa管理データのみ。音楽ファイル本体は含めない。
-- 最初の実機検証対象：Samsung Galaxy A25 5G / Android 16。
+## 現在のプラットフォーム状況
+- **Android:** v1.1.0の実装とCIマイルストーン完了。オーナーがGalaxy A25 5G / Android 16で通常利用できることを確認。
+- **Windows:** 次のデスクトップ対象。実装未着手。
+- **Linux:** Windowsの後に計画。現時点のユーザー検証環境はWSLであり、ネイティブLinuxデスクトップの検証とは区別する。
+- **macOS:** 初期デスクトップ対象外。
 
-仕様に明記されたユーザー選択は確定要件。OSや端末依存の事項は実装時に公式資料と実機で検証する。
+Android向け資料をそのままデスクトップ実装仕様として扱わず、デスクトップのアーキテクチャとOS固有要件を別途設計する。
