@@ -1,54 +1,49 @@
-# Meloa v1.0 リリース手順(署名キー・ビルド・更新)
+# Android Release Procedure
 
-Meloaの正式Releaseは **固定の署名キー** で署名します。キーを失うと、既存ユーザーは「アンインストール → 再インストール」しないと更新できなくなるため、必ずバックアップしてください。
+This document covers Android APK builds, signing, updates and release preparation.
 
-| 種類 | applicationId | 用途 |
+## 1. Release signing key — preserve permanently
+Every Release APK update must use the same established signing key. Losing or replacing it prevents in-place updates for existing installations. Keep secure backups of the keystore and passwords.
+
+| Build | Application ID | Purpose |
 |---|---|---|
-| Debug | `app.meloa.player.debug` | 開発・動作確認(Releaseとは別アプリとして共存) |
-| Release | `app.meloa.player` | 正式配布。毎回同じ署名キーで署名 |
+| Debug | `app.meloa.player.debug` | Development; can coexist with Release |
+| Release | `app.meloa.player` | User installation and updates |
 
-Debug → Release のデータ移行は行いません(初回のRelease導入は新規データで開始)。
+Existing repository secrets:
+- `MELOA_KEYSTORE_BASE64`
+- `MELOA_KEYSTORE_PASSWORD`
+- `MELOA_KEY_ALIAS` (existing alias: `meloa`)
+- `MELOA_KEY_PASSWORD`
 
-## 1. 署名キーを作る(最初の1回だけ)
-1. GitHubのリポジトリで **Actions → "Create release signing key (run once)" → Run workflow**。
-2. 入力欄に `CREATE` と入力して実行。
-3. 完了したRunの **Artifacts → `meloa-signing-key`** をダウンロード(保持期間1日)。中身:
-   - `meloa-release.jks` … 署名キー本体
-   - `MELOA_KEYSTORE_BASE64.txt` … 上記をbase64にしたもの
-   - `SECRETS_TO_REGISTER.txt` … パスワードとエイリアス
-4. **今すぐバックアップ**(最低2か所。例: パスワードマネージャー+USBメモリ)。`meloa-release.jks` と `SECRETS_TO_REGISTER.txt` の両方が必要です。
-5. **Settings → Secrets and variables → Actions → New repository secret** で次の4つを登録:
+**Do not run the signing-key creation workflow again for an established installation. Never replace these secrets with a newly generated key.** Never commit keystores or passwords.
 
-   | Secret名 | 値 |
-   |---|---|
-   | `MELOA_KEYSTORE_BASE64` | `MELOA_KEYSTORE_BASE64.txt` の中身(1行) |
-   | `MELOA_KEYSTORE_PASSWORD` | `SECRETS_TO_REGISTER.txt` の `MELOA_KEYSTORE_PASSWORD` の値 |
-   | `MELOA_KEY_ALIAS` | `meloa` |
-   | `MELOA_KEY_PASSWORD` | `SECRETS_TO_REGISTER.txt` の `MELOA_KEY_PASSWORD` の値 |
+## 2. Build and CI
+The `Android CI` workflow runs on pushes to `main`, pull requests and manual dispatch. It installs Android build tools, builds pinned FFmpeg for `arm64-v8a` or restores cache, runs unit tests, assembles Debug / Release APKs, checks manifests for absence of `INTERNET`, checks native ABI / ELF LOAD / APK 16 KB alignment, verifies Release signature when secrets are configured, and uploads build artifacts.
 
-6. 登録とバックアップが済んだら、Artifactを削除(Runのページで `meloa-signing-key` を削除、またはRunごと削除)。
-7. 以後 `create-signing-key.yml` は実行しないでください(実行すると別のキーができ、更新できなくなります)。
+Artifacts include `meloa-debug-apk`, `meloa-release-apk` (when signing is configured), `ffmpeg-android-libs`, `room-schemas` and `unit-test-reports`. Workflow artifacts have limited retention; archive release outputs when needed.
 
-> キーファイルやパスワードをリポジトリにコミットしないこと。`.gitignore` で `*.jks` / `*.keystore` は除外済みです。
+## 3. Versioning and updates
+- Current Android version: **1.1.0** (`versionCode = 2`).
+- Increment `versionCode` for every Android update and update `versionName`.
+- Install updates over the existing Release installation; do not uninstall first when preserving local data matters.
+- Sign updates with the same established key.
+- If Room schemas change, add a compatible migration and commit generated schemas under `app/schemas/`.
 
-## 2. Releaseをビルドする
-- `main` へのpush(またはActionsの手動実行)で `Android CI` が走ります。
-- 署名Secretsが登録済みなら、Artifacts に **`meloa-release-apk`**(署名済み)が出ます。CIは `apksigner verify` で署名を検証します。
-- 未登録の場合、Releaseは未署名でビルドだけ行われ、**アップロードされません**(Debug APKを正式版として配らないための仕様)。
-- Debug/Release両方のマージ後Manifestに `INTERNET` 権限が無いことも毎回検査し、あれば失敗します。
+Debug and Release use different application IDs; Debug data does not automatically migrate to Release.
 
-## 3. インストールと更新
-- 初回: `app-release.apk` を端末に転送してインストール(提供元不明のアプリの許可が必要)。
-- 更新: 同じ署名キーで署名した新しいAPKを上書きインストール。データは保持されます。
-- 更新時は `app/build.gradle.kts` の **`versionCode` を必ず増やす**(1.0.0 = 1、次は2…)。`versionName` も更新。
-- Room のスキーマを変更する場合は必ずMigrationを書く(Releaseでは破壊的マイグレーションを使いません)。`app/schemas/` のJSONはコミットしておくこと。
+## 4. v1.1.0 verification record
+- Android CI run #9 succeeded, including unit tests and Debug / Release APK assembly.
+- Configured manifest, native library and signature checks completed.
+- Owner installed the Release APK on Galaxy A25 5G / Android 16 and confirmed that the application is usable.
+- This general usability confirmation is not a codec-by-codec certification. Record individual format results in [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md).
 
-## 4. 公開前チェック
-`docs/DEVICE_TEST_CHECKLIST.md` の実機テストを完了し、結果を記録してから、オーナーがレビューしてタグ(`v1.0.0`)を作成します。タグ作成・公開はオーナーの判断です。
+## 5. Before publishing a GitHub Release
+- [ ] Confirm intended tag and release title (`v1.1.0`).
+- [ ] Confirm Release APK came from a successful workflow run and its signature is valid.
+- [ ] Archive APK and associated FFmpeg compliance/source materials required for distribution.
+- [ ] Review [FFMPEG.md](FFMPEG.md), including LGPL obligations and codec / patent considerations.
+- [ ] Review known limitations and device-test results.
+- [ ] Publish only after repository owner approval.
 
-## 5. v1.1.0 リリース(v1.0.0からの更新)
-- **署名キーは再生成しない**。`create-signing-key.yml` は実行しないこと。Secrets(`MELOA_KEYSTORE_BASE64` ほか3つ)はそのまま使います。
-- `versionName = 1.1.0` / `versionCode = 2`(`app/build.gradle.kts`)。
-- 初回のCI実行では、FFmpegのビルドが入るため時間がかかります(キャッシュ後は短縮)。`ffmpeg-android-libs` Artifactと、`room-schemas` Artifact(`app/schemas/` に入れてコミットしておくと、将来のRoom Migrationに使えます)を保存してください。
-- 更新確認: v1.0.0(Release)を入れた端末に `app-release.apk` を上書きインストールし、データが残ることを確認(`docs/DEVICE_TEST_CHECKLIST.md` の F6)。
-- FFmpegの静的ライブラリ・ビルドスクリプト・JNIソースの保管方針は `docs/FFMPEG.md` の「ライセンス」を参照。
+Creating a tag or publishing a GitHub Release is an owner decision; this document does not imply that a public release already exists.
