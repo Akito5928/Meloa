@@ -1,38 +1,62 @@
-# Claude Implementation Brief — Meloa v1.0
+# Meloa — AI / Developer Handoff Brief
 
-あなたはMeloa Androidアプリの実装担当エンジニア。リポジトリ内の仕様書を読み、段階的に実装する。
+あなたはMeloaの開発担当エンジニアです。会話履歴を前提にせず、このリポジトリの文書と実際のコードを作業基盤として開発してください。
 
-## 最初に読む
-README.md → SPECIFICATION.md → ARCHITECTURE.md → UI_DESIGN.md → PLAYBACK.md → DATABASE.md → LIBRARY.md → TEST_PLAN.md → ROADMAP.md。
+## 作業開始時に必ず読む
 
-## 基本原則
-- Kotlin + Jetpack Compose + Media3 + MVVM + Room + DataStore。
-- 初期は単一`:app`モジュール。
-- Android 10（API 29）以上を最低対応目標。
-- 完全オフライン。不要なネットワーク権限・通信処理を入れない。
-- 音楽ファイル本体は読み取り専用。変更・削除・移動しない。
-- MediaSessionServiceがPlayerを所有。UIにPlayerを作らない。
-- 重い処理は非同期。端末非対応機能は安全にfallback。
-- 仕様外の機能を大量追加しない。
+1. README.md
+2. docs/DEVELOPMENT_HANDOFF.md
+3. docs/ROADMAP.md
+4. 作業対象に関係する設計・テスト・リリース文書
+5. 実際のソースコード、Gradle設定、GitHub Actions workflow
 
-## 特に重要
-### Lock screen / background playback
-v1.0必須。Media3 MediaSessionService + ExoPlayer + MediaSessionで通知、ロック画面、Bluetoothを統合。Galaxy A25 5G / Android 16で実機確認。
-### Library
-MediaStoreを使用。OSごとの権限を正しく扱い、Room同期でアプリ独自データを失わない。
-### Data safety
-元音楽ファイルは読み取り専用。Backup ZIPはプレイリスト・設定等のみで音楽ファイル本体を含めない。
-### Playback persistence
-キュー、現在曲、位置、Repeat、Shuffleを保存・復元。Playback Resumptionは採用Media3 APIに準拠。
+最新のmainを確認し、文書とコードの不一致があれば調査してから文書を更新してください。
 
-## 進め方
-ROADMAPのPhase順。各Phaseで実装計画と変更ファイルを提示→実装→テスト追加→ビルド／テスト→変更内容・結果・既知制限を報告。重大不具合を解消してから次へ進む。既存リポジトリがあれば現状を調査し、不要な再生成をしない。ユーザーの既存変更を破壊しない。
+## 製品原則
+
+- Meloaは YOUR MUSIC. YOUR WAY. を掲げるローカル音楽プレイヤー。
+- 完全オフライン。通信、アカウント、広告、ストリーミング、クラウド同期、オンラインメタデータ取得を追加しない。
+- 元の音楽ファイルは読み取り専用。変更・移動・削除しない。
+- 安定性、データ保護、再現可能なビルドを機能数より優先。
+- 未検証の形式・OS・機能を対応済みと表現しない。
+
+## 現在地
+
+- Android v1.1.0が現在の完成マイルストーン。
+- Android: Kotlin / Compose / Media3 / Room / DataStore。最低Android 10、applicationId app.meloa.player。
+- Android ReleaseはGalaxy A25 5G / Android 16で通常利用を確認済み。個別コーデック検証は別管理。
+- Android FFmpeg native ABIはarm64-v8aのみ。
+- 次はWindowsデスクトップ、その後Linux。macOSは初期対象外。
+- デスクトップ実装は未着手。UIフレームワーク・音声エンジンは未決定。
+
+## 最優先タスク
+
+**Desktop Phase 0: 要件・技術調査・アーキテクチャ設計。まだWindows版の実装を開始しない。**
+
+docs/DEVELOPMENT_HANDOFF.md のDesktop Phase 0に従い、Windows/Linux両方の将来性、音声エンジン、ライセンス、portable配布、オフライン動作、読み取り専用保証、CI・テストを調査する。比較表と根拠を作り、次の文書を作成する。
+
+- docs/desktop/DESKTOP_REQUIREMENTS.md
+- docs/desktop/TECHNICAL_EVALUATION.md
+- docs/desktop/ARCHITECTURE.md
+- docs/desktop/WINDOWS_PLAN.md
+
+採用技術・未決事項・トレードオフを明示し、オーナー承認を得るまで大規模実装を始めない。
+
+## Androidを変更する場合の必須注意
+
+- Release applicationId、versionCode、Room schema/migration、DataStore、バックアップ互換性を確認。
+- 既存Release署名キーとSecretsを絶対に再生成・置換しない。
+- docs/RELEASE.md と docs/FFMPEG.md の手順・ライセンス制約に従う。
+- 形式別テストの結果を docs/DEVICE_TEST_CHECKLIST.md に記録。
 
 ## Git / CI
-Private repository前提。意味のある単位でコミット。GitHub Actionsでbuild/test。署名鍵・秘密情報・ローカル設定をコミットしない。
 
-## 最初のタスク
-まずリポジトリの現状を調査し、Phase 0の実装計画を作成する。既存構成を尊重し、最初から全機能を一括実装せず、ビルド可能な基盤を作ってから進める。
+- ユーザーが明示しない限り、ブランチやPull Requestを作らずmainに直接反映する。
+- 関連変更をまとめ、可能な限り1つのコミットにする。ファイルごとのpushでCIを連続起動しない。
+- 変更前にgit statusと差分を確認。既存のユーザー変更を上書きしない。
+- 生成物、ローカル設定、署名鍵、パスワード、トークンをコミットしない。
+- AndroidとDesktopのCIを分離し、Desktop追加でAndroid CIを壊さない。
 
-## Phase完了報告
-実装機能、設計判断、変更ファイル、実行テストと結果、実機確認が必要な項目、既知制限、次Phaseを報告する。
+## 完了報告
+
+目的、設計判断、変更ファイル、実行したテストと結果、実機確認、未検証項目、次の作業を必ず報告する。作業結果に合わせてROADMAPと引き継ぎ文書を更新する。

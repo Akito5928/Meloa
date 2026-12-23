@@ -36,6 +36,7 @@ Android CIはFFmpegのAndroid向けビルド、ユニットテスト、Debug / R
 - FFmpeg構成とライセンス: [docs/FFMPEG.md](docs/FFMPEG.md)
 
 ## ドキュメント
+- [開発引き継ぎ・全体計画](docs/DEVELOPMENT_HANDOFF.md)
 - [ドキュメント一覧](docs/README.md)
 - [製品仕様（v1.0の原仕様）](docs/SPECIFICATION.md)
 - [アーキテクチャ](docs/ARCHITECTURE.md)
