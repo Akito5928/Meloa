@@ -1,4 +1,7 @@
-# Meloa v1.0.0 リリースノート(ドラフト)
+# Meloa v1.0.0 リリースノート（履歴）
+
+> この文書はv1.0.0当時のリリースノートです。現在のAndroid版はv1.1.0です。最新情報は[RELEASE_NOTES_v1.1.0.md](RELEASE_NOTES_v1.1.0.md)を参照してください。
+
 
 **YOUR MUSIC. YOUR WAY.** — 完全オフラインのローカル音楽プレイヤー。
 
